@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jadwal KBM Anti Bentrok — MTs &amp; MA El-Syarief</title>
+  <style>
+    :root {
+      --navy: #0f294a;
+      --navy-2: #183d6b;
+      --blue: #1d63b8;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #162233;
+      --muted: #5c6f87;
+      --border: #dce4ef;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --yellow: #a16207;
+      --yellow-bg: #fef9c3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+    .sidebar {
+      width: 256px;
+      background: var(--navy);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 40;
+      transition: transform .2s ease;
+    }
+    .brand {
+      padding: 18px 16px;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+    .brand h1 { margin: 0; font-size: 15px; letter-spacing: .3px; }
+    .brand small { display: block; color: #b8cde8; margin-top: 4px; font-size: 12px; }
+    .nav { padding: 10px; overflow-y: auto; flex: 1; }
+    .nav button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      color: #dbe7f5;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13.5px;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav button:hover { background: var(--navy-2); }
+    .nav button.active { background: var(--blue); color: #fff; font-weight: 600; }
+    .main {
+      margin-left: 256px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .menu-btn { display: none; background: var(--navy); color: #fff; border: 0; border-radius: 6px; padding: 8px 10px; cursor: pointer; }
+    .content { padding: 20px; max-width: 1400px; width: 100%; margin: 0 auto; }
+    .grid-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--navy); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    input, select, textarea {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13.5px;
+      background: #fff;
+      color: var(--text);
+    }
+    button.btn {
+      background: var(--blue);
+      color: #fff;
+      border: 0;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-size: 13.5px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    button.btn.secondary { background: #e8eef6; color: var(--navy); }
+    button.btn.success { background: var(--green); }
+    button.btn.danger { background: var(--red); }
+    button.btn.warn { background: var(--yellow); }
+    button.btn:disabled { opacity: .55; cursor: not-allowed; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #f0f5fc; color: var(--navy); font-weight: 600; position: sticky; top: 0; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+    .badge.ok { background: var(--green-bg); color: var(--green); }
+    .badge.err { background: var(--red-bg); color: var(--red); }
+    .badge.warn { background: var(--yellow-bg); color: var(--yellow); }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 9px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
+      z-index: 100;
+      font-size: 13.5px;
+      display: none;
+    }
+    .toast.err { background: var(--red); }
+    .toast.ok { background: var(--green); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .empty { text-align: center; padding: 28px; color: var(--muted); }
+    .grid-matrix th, .grid-matrix td { min-width: 120px; }
+    .slot-cell { background: #f8fbff; border: 1px solid #d5e2f2; border-radius: 6px; padding: 5px 6px; margin-bottom: 4px; font-size: 11.5px; }
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+      .menu-btn { display: inline-block; }
+    }
+    @media print {
+      .sidebar, .topbar, .toolbar, .no-print { display: none !important; }
+      .main { margin-left: 0; }
+      .card { border: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <h1>JADWAL KBM ANTI BENTROK</h1>
+      <small>MTs &amp; MA El-Syarief</small>
+    </div>
+    <nav class="nav" id="navMenu"></nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="btnToggleMenu">☰</button>
+        <div>
+          <strong id="pageTitle">Dashboard</strong>
+          <div style="font-size:12px;color:var(--muted)" id="apiStatus">Menghubungkan...</div>
+        </div>
+      </div>
+      <div class="no-print" style="display:flex;gap:8px;align-items:center">
+        <span class="badge warn" id="jadwalStatusBadge">DRAFT</span>
+        <button class="btn secondary" id="btnRefresh">Muat Ulang</button>
+      </div>
+    </header>
+    <main class="content" id="appContent"></main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // GANTI URL INI DENGAN URL DEPLOYMENT GOOGLE APPS SCRIPT WEB APP ANDA
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwU_FUTOfYq907egR9sSQK0OIooq6FtNG3TGQAezl-fSVAdOYFicajOdz_FgTY3H9_d/exec';
+
+    const MENUS = [
+      { id: 'dashboard', label: '1. Dashboard' },
+      { id: 'guru', label: '2. Data Guru' },
+      { id: 'mapel', label: '3. Data Mapel' },
+      { id: 'rombel', label: '4. Rombel & Wali Kelas' },
+      { id: 'jam', label: '5. Jam Pelajaran' },
+      { id: 'tugas', label: '6. Pembagian Tugas' },
+      { id: 'permintaan', label: '7. Permintaan Guru' },
+      { id: 'generate', label: '8. Generate Jadwal' },
+      { id: 'tampilan', label: '9. Tampilan Jadwal' },
+      { id: 'validasi', label: '10. Validasi' }
+    ];
+
+    const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    const state = {
+      activeMenu: 'dashboard',
+      loading: false,
+      lastGenerate: null,
+      data: {
+        PENGATURAN: [], GURU: [], MAPEL: [], ROMBEL: [],
+        JAM_MTS: [], JAM_MA: [], TUGAS_MENGAJAR: [],
+        PERMINTAAN: [], JADWAL: [], VALIDASI: []
+      },
+      ui: {
+        search: '',
+        jenjang: '',
+        hari: '',
+        rombel: '',
+        guru: '',
+        jamJenjang: 'MTs',
+        page: 1,
+        pageSize: 15
+      }
+    };
+
+    function notify(msg, type = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast ' + type;
+      el.style.display = 'block';
+      clearTimeout(notify._t);
+      notify._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    async function apiGet(params = {}) {
+      const url = new URL(API_URL);
+      Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+      const res = await fetch(url.toString());
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Gagal memuat data API.');
+      return json.data;
+    }
+
+    async function apiPost(body) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Operasi API gagal.');
+      return json.data;
+    }
+
+    function nextCode(prefix, rows, field) {
+      let maxNum = 0;
+      rows.forEach(r => {
+        const m = String(r[field] || '').match(/(\d+)$/);
+        if (m) maxNum = Math.max(maxNum, Number(m[1]));
+      });
+      return prefix + String(maxNum + 1).padStart(3, '0');
+    }
+
+    function renderNav() {
+      const nav = document.getElementById('navMenu');
+      nav.innerHTML = MENUS.map(m =>
+        `<button class="${state.activeMenu === m.id ? 'active' : ''}" data-menu="${m.id}">${m.label}</button>`
+      ).join('');
+      nav.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeMenu = btn.dataset.menu;
+          state.ui.page = 1;
+          state.ui.search = '';
+          document.getElementById('sidebar').classList.remove('open');
+          render();
+        });
+      });
+    }
+
+    function updateHeaderStatus() {
+      const statusRow = state.data.PENGATURAN.find(r => r.Kunci === 'STATUS_JADWAL');
+      const val = statusRow ? statusRow.Nilai : 'DRAFT';
+      const badge = document.getElementById('jadwalStatusBadge');
+      badge.textContent = val;
+      badge.className = 'badge ' + (val === 'TERKUNCI' ? 'ok' : 'warn');
+    }
+
+    function render() {
+      renderNav();
+      updateHeaderStatus();
+      const menu = MENUS.find(m => m.id === state.activeMenu);
+      document.getElementById('pageTitle').textContent = menu ? menu.label : 'Dashboard';
+      const container = document.getElementById('appContent');
+
+      if (state.loading) {
+        container.innerHTML = `<div class="card empty">Memproses data...</div>`;
+        return;
+      }
+
+      switch (state.activeMenu) {
+        case 'dashboard': renderDashboard(container); break;
+        case 'guru': renderGuru(container); break;
+        case 'mapel': renderMapel(container); break;
+        case 'rombel': renderRombel(container); break;
+        case 'jam': renderJam(container); break;
+        case 'tugas': renderTugas(container); break;
+        case 'permintaan': renderPermintaan(container); break;
+        case 'generate': renderGenerate(container); break;
+        case 'tampilan': renderTampilan(container); break;
+        case 'validasi': renderValidasi(container); break;
+      }
+    }
+
+    function paginate(rows) {
+      const total = rows.length;
+      const pages = Math.max(1, Math.ceil(total / state.ui.pageSize));
+      const page = Math.min(state.ui.page, pages);
+      const start = (page - 1) * state.ui.pageSize;
+      return { slice: rows.slice(start, start + state.ui.pageSize), total, pages, page };
+    }
+
+    function renderPager(total, pages, page, onChange) {
+      return `<div class="toolbar no-print" style="justify-content:space-between;margin-top:10px">
+        <span style="font-size:12.5px;color:var(--muted)">Total: ${total} data | Halaman ${page} / ${pages}</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn secondary" ${page <= 1 ? 'disabled' : ''} id="pgPrev">Prev</button>
+          <button class="btn secondary" ${page >= pages ? 'disabled' : ''} id="pgNext">Next</button>
+        </div>
+      </div>`;
+    }
+
+    function renderDashboard(el) {
+      const totalJP = state.data.TUGAS_MENGAJAR.reduce((s, t) => s + Number(t.JP_per_Minggu || 0), 0);
+      const scheduledJP = state.data.JADWAL.length;
+      const pct = totalJP > 0 ? Math.round((scheduledJP / totalJP) * 100) : 0;
+      const conflicts = state.data.VALIDASI.filter(v => String(v.Jenis_Masalah || '').includes('BENTROK')).length;
+
+      el.innerHTML = `
+        <div class="grid-stats">
+          <div class="card"><div class="stat-label">Total Guru</div><div class="stat-val">${state.data.GURU.length}</div></div>
+          <div class="card"><div class="stat-label">Total Mapel</div><div class="stat-val">${state.data.MAPEL.length}</div></div>
+          <div class="card"><div class="stat-label">Total Rombel</div><div class="stat-val">${state.data.ROMBEL.length}</div></div>
+          <div class="card"><div class="stat-label">Total JP Tugas</div><div class="stat-val">${totalJP}</div></div>
+          <div class="card"><div class="stat-label">Progres Jadwal</div><div class="stat-val">${scheduledJP} (${pct}%)</div></div>
+          <div class="card"><div class="stat-label">Permintaan Guru</div><div class="stat-val">${state.data.PERMINTAAN.length}</div></div>
+          <div class="card"><div class="stat-label">Konflik / Bentrok</div><div class="stat-val" style="color:${conflicts ? 'var(--red)' : 'var(--green)'}">${conflicts}</div></div>
+        </div>
+        <div class="card">
+          <h3>Ringkasan Validasi Terbaru</h3>
+          ${state.data.VALIDASI.length === 0
+            ? '<div class="empty"><span class="badge ok">VALID</span> Tidak ada temuan masalah pada validasi terakhir.</div>'
+            : `<div class="table-wrap"><table><thead><tr><th>Jenis</th><th>Jenjang</th><th>Hari</th><th>Guru</th><th>Rombel</th><th>Keterangan</th></tr></thead><tbody>
+                ${state.data.VALIDASI.slice(0, 20).map(v => `<tr>
+                  <td><span class="badge ${String(v.Jenis_Masalah).includes('BENTROK') || String(v.Jenis_Masalah).includes('WAJIB') ? 'err' : 'warn'}">${v.Jenis_Masalah}</span></td>
+                  <td>${v.Jenjang}</td><td>${v.Hari}</td><td>${v.Kode_Guru}</td><td>${v.Kode_Rombel}</td><td>${v.Keterangan}</td>
+                </tr>`).join('')}
+              </tbody></table></div>`}
+        </div>
+      `;
+    }
+
+    function renderGuru(el) {
+      const q = state.ui.search.toLowerCase();
+      const filtered = state.data.GURU.filter(g =>
+        String(g.Kode_Guru).toLowerCase().includes(q) || String(g.Nama_Guru).toLowerCase().includes(q)
+      );
+      const pg = paginate(filtered);
+      const autoCode = nextCode('G', state.data.GURU, 'Kode_Guru');
+
+      el.innerHTML = `
+        <div class="card">
+          <h3>Tambah / Edit Guru (Lintas MTs &amp; MA)</h3>
+          <form id="formGuru" class="form-grid">
+            <input name="Kode_Guru" placeholder="Kode Guru" value="${autoCode}" required />
+            <input name="Nama_Guru" placeholder="Nama Guru" required />
+            <select name="Status"><option value="AKTIF">AKTIF</option><option value="NONAKTIF">NONAKTIF</option></select>
+            <input name="Catatan" placeholder="Catatan (mis. mengajar MTs & MA)" />
+            <button class="btn" type="submit">Simpan Guru</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="toolbar">
+            <input id="searchInput" placeholder="Cari kode / nama guru..." value="${state.ui.search}" />
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Kode</th><th>Nama Guru</th><th>Status</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>
+            ${pg.slice.length ? pg.slice.map(g => `<tr>
+              <td>${g.Kode_Guru}</td><td>${g.Nama_Guru}</td>
+              <td><span class="badge ${g.Status === 'AKTIF' ? 'ok' : 'warn'}">${g.Status}</span></td>
+              <td>${g.Catatan || ''}</td>
+              <td>
+                <button class="btn secondary" data-edit='${JSON.stringify(g)}'>Edit</button>
+                <button class="btn danger" data-del="${g.Kode_Guru}">Hapus</button>
+              </td>
+            </tr>`).join('') : '<tr><td colspan="5" class="empty">Belum ada data guru.</td></tr>'}
+          </tbody></table></div>
+          ${renderPager(pg.total, pg.pages, pg.page)}
+        </div>
+      `;
+      bindCrudEvents('GURU', 'Kode_Guru', 'formGuru', filtered);
+    }
+
+    function renderMapel(el) {
+      const q = state.ui.search.toLowerCase();
+      const filtered = state.data.MAPEL.filter(m =>
+        String(m.Kode_Mapel).toLowerCase().includes(q) || String(m.Nama_Mapel).toLowerCase().includes(q)
+      );
+      const pg = paginate(filtered);
+      const autoCode = nextCode('MP', state.data.MAPEL, 'Kode_Mapel');
+
+      el.innerHTML = `
+        <div class="card">
+          <h3>Tambah / Edit Mata Pelajaran</h3>
+          <form id="formMapel" class="form-grid">
+            <input name="Kode_Mapel" placeholder="Kode Mapel" value="${autoCode}" required />
+            <input name="Nama_Mapel" placeholder="Nama Mapel" required />
+            <select name="Status"><option value="AKTIF">AKTIF</option><option value="NONAKTIF">NONAKTIF</option></select>
+            <input name="Keterangan" placeholder="Keterangan" />
+            <button class="btn" type="submit">Simpan Mapel</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="toolbar"><input id="searchInput" placeholder="Cari mapel..." value="${state.ui.search}" /></div>
+          <div class="table-wrap"><table><thead><tr><th>Kode</th><th>Nama Mapel</th><th>Status</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>
+            ${pg.slice.length ? pg.slice.map(m => `<tr>
+              <td>${m.Kode_Mapel}</td><td>${m.Nama_Mapel}</td><td>${m.Status}</td><td>${m.Keterangan || ''}</td>
+              <td>
+                <button class="btn secondary" data-edit='${JSON.stringify(m)}'>Edit</button>
+                <button class="btn danger" data-del="${m.Kode_Mapel}">Hapus</button>
+              </td>
+            </tr>`).join('') : '<tr><td colspan="5" class="empty">Belum ada data mapel.</td></tr>'}
+          </tbody></table></div>
+          ${renderPager(pg.total, pg.pages, pg.page)}
+        </div>
+      `;
+      bindCrudEvents('MAPEL', 'Kode_Mapel', 'formMapel', filtered);
+    }
+
+    function renderRombel(el) {
+      const q = state.ui.search.toLowerCase();
+      const filtered = state.data.ROMBEL.filter(r =>
+        String(r.Kode_Rombel).toLowerCase().includes(q) || String(r.Nama_Rombel).toLowerCase().includes(q)
+      );
+      const pg = paginate(filtered);
+
+      el.innerHTML = `
+        <div class="card">
+          <h3>Tambah / Edit Rombel &amp; Wali Kelas</h3>
+          <form id="formRombel" class="form-grid">
+            <input name="Kode_Rombel" placeholder="Kode (mis. MTS-7A)" required />
+            <select name="Jenjang"><option value="MTs">MTs</option><option value="MA">MA</option></select>
+            <input name="Nama_Rombel" placeholder="Nama Rombel (mis. VII A)" required />
+            <input name="Wali_Kelas" placeholder="Wali Kelas" />
+            <select name="Status"><option value="AKTIF">AKTIF</option><option value="NONAKTIF">NONAKTIF</option></select>
+            <button class="btn" type="submit">Simpan Rombel</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="toolbar"><input id="searchInput" placeholder="Cari rombel..." value="${state.ui.search}" /></div>
+          <div class="table-wrap"><table><thead><tr><th>Kode</th><th>Jenjang</th><th>Nama</th><th>Wali Kelas</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+            ${pg.slice.length ? pg.slice.map(r => `<tr>
+              <td>${r.Kode_Rombel}</td><td>${r.Jenjang}</td><td>${r.Nama_Rombel}</td><td>${r.Wali_Kelas || ''}</td><td>${r.Status}</td>
+              <td>
+                <button class="btn secondary" data-edit='${JSON.stringify(r)}'>Edit</button>
+                <button class="btn danger" data-del="${r.Kode_Rombel}">Hapus</button>
+              </td>
+            </tr>`).join('') : '<tr><td colspan="6" class="empty">Belum ada data rombel.</td></tr>'}
+          </tbody></table></div>
+          ${renderPager(pg.total, pg.pages, pg.page)}
+        </div>
+      `;
+      bindCrudEvents('ROMBEL', 'Kode_Rombel', 'formRombel', filtered);
+    }
+
+    function renderJam(el) {
+      const jenjang = state.ui.jamJenjang;
+      const rows = jenjang === 'MA' ? state.data.JAM_MA : state.data.JAM_MTS;
+      el.innerHTML = `
+        <div class="card">
+          <div class="toolbar">
+            <select id="jamJenjangSel">
+              <option value="MTs" ${jenjang === 'MTs' ? 'selected' : ''}>JAM_MTS</option>
+              <option value="MA" ${jenjang === 'MA' ? 'selected' : ''}>JAM_MA</option>
+            </select>
+            <button class="btn secondary" id="btnAddJamRow">+ Tambah Baris</button>
+            <button class="btn success" id="btnSaveJam">Simpan Konfigurasi Jam</button>
+          </div>
+          <div class="table-wrap">
+            <table id="jamTable"><thead><tr><th>Hari</th><th>Jam_Ke</th><th>Mulai</th><th>Selesai</th><th>Jenis</th><th>Hapus</th></tr></thead><tbody>
+              ${rows.map((r, i) => `<tr data-idx="${i}">
+                <td><select class="j-hari">${HARI.map(h => `<option ${r.Hari === h ? 'selected' : ''}>${h}</option>`).join('')}</select></td>
+                <td><input type="number" class="j-ke" value="${r.Jam_Ke}" min="0" style="width:70px" /></td>
+                <td><input type="time" class="j-mulai" value="${r.Mulai}" /></td>
+                <td><input type="time" class="j-selesai" value="${r.Selesai}" /></td>
+                <td><select class="j-jenis"><option ${r.Jenis === 'KBM' ? 'selected' : ''}>KBM</option><option ${r.Jenis === 'ISTIRAHAT' ? 'selected' : ''}>ISTIRAHAT</option></select></td>
+                <td><button class="btn danger j-del">×</button></td>
+              </tr>`).join('')}
+            </tbody></table>
+          </div>
+        </div>
+      `;
+      document.getElementById('jamJenjangSel').addEventListener('change', e => {
+        state.ui.jamJenjang = e.target.value;
+        render();
+      });
+      document.getElementById('btnAddJamRow').addEventListener('click', () => {
+        const tbody = document.querySelector('#jamTable tbody');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><select class="j-hari">${HARI.map(h => `<option>${h}</option>`).join('')}</select></td>
+          <td><input type="number" class="j-ke" value="1" min="0" style="width:70px" /></td>
+          <td><input type="time" class="j-mulai" value="07:00" /></td>
+          <td><input type="time" class="j-selesai" value="07:40" /></td>
+          <td><select class="j-jenis"><option>KBM</option><option>ISTIRAHAT</option></select></td>
+          <td><button class="btn danger j-del">×</button></td>`;
+        tbody.appendChild(tr);
+        bindJamDeletes();
+      });
+      function bindJamDeletes() {
+        document.querySelectorAll('.j-del').forEach(b => b.onclick = () => b.closest('tr').remove());
+      }
+      bindJamDeletes();
+      document.getElementById('btnSaveJam').addEventListener('click', async () => {
+        const rowsOut = Array.from(document.querySelectorAll('#jamTable tbody tr')).map(tr => ({
+          Jenjang: jenjang,
+          Hari: tr.querySelector('.j-hari').value,
+          Jam_Ke: Number(tr.querySelector('.j-ke').value),
+          Mulai: tr.querySelector('.j-mulai').value,
+          Selesai: tr.querySelector('.j-selesai').value,
+          Jenis: tr.querySelector('.j-jenis').value
+        }));
+        try {
+          state.loading = true; render();
+          await apiPost({ action: 'saveJam', jenjang, rows: rowsOut });
+          state.data[jenjang === 'MA' ? 'JAM_MA' : 'JAM_MTS'] = rowsOut;
+          notify('Konfigurasi jam ' + jenjang + ' tersimpan.', 'ok');
+        } catch (err) {
+          notify(err.message, 'err');
+        } finally {
+          state.loading = false; render();
+        }
+      });
+    }
+
+    function renderTugas(el) {
+      const idAuto = nextCode('TGS-', state.data.TUGAS_MENGAJAR, 'ID_Tugas');
+      const pg = paginate(state.data.TUGAS_MENGAJAR);
+      el.innerHTML = `
+        <div class="card">
+          <h3>Pembagian Tugas Mengajar</h3>
+          <form id="formTugas" class="form-grid">
+            <input name="ID_Tugas" value="${idAuto}" required />
+            <select name="Kode_Guru" required>${state.data.GURU.map(g => `<option value="${g.Kode_Guru}">${g.Kode_Guru} - ${g.Nama_Guru}</option>`).join('')}</select>
+            <select name="Kode_Mapel" required>${state.data.MAPEL.map(m => `<option value="${m.Kode_Mapel}">${m.Kode_Mapel} - ${m.Nama_Mapel}</option>`).join('')}</select>
+            <select name="Kode_Rombel" required>${state.data.ROMBEL.map(r => `<option value="${r.Kode_Rombel}">${r.Kode_Rombel} (${r.Jenjang})</option>`).join('')}</select>
+            <input type="number" name="JP_per_Minggu" min="1" max="40" placeholder="JP / Minggu" required />
+            <select name="Prioritas"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select>
+            <input name="Catatan" placeholder="Catatan" />
+            <button class="btn" type="submit">Simpan Tugas</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table><thead><tr><th>ID</th><th>Guru</th><th>Mapel</th><th>Rombel</th><th>JP</th><th>Prioritas</th><th>Aksi</th></tr></thead><tbody>
+            ${pg.slice.length ? pg.slice.map(t => `<tr>
+              <td>${t.ID_Tugas}</td><td>${t.Kode_Guru}</td><td>${t.Kode_Mapel}</td><td>${t.Kode_Rombel}</td><td>${t.JP_per_Minggu}</td><td>${t.Prioritas}</td>
+              <td>
+                <button class="btn secondary" data-edit='${JSON.stringify(t)}'>Edit</button>
+                <button class="btn danger" data-del="${t.ID_Tugas}">Hapus</button>
+              </td>
+            </tr>`).join('') : '<tr><td colspan="7" class="empty">Belum ada pembagian tugas.</td></tr>'}
+          </tbody></table></div>
+          ${renderPager(pg.total, pg.pages, pg.page)}
+        </div>
+      `;
+      bindCrudEvents('TUGAS_MENGAJAR', 'ID_Tugas', 'formTugas', state.data.TUGAS_MENGAJAR);
+    }
+
+    function computeRequestIndicator(guru, jenjang, hari, startK, endK) {
+      const overlaps = state.data.PERMINTAAN.filter(p =>
+        p.Kode_Guru === guru && p.Hari === hari &&
+        Math.max(Number(p.Jam_Mulai_Ke), Number(startK)) <= Math.min(Number(p.Jam_Selesai_Ke), Number(endK))
+      );
+      const used = state.data.JADWAL.some(j =>
+        j.Kode_Guru === guru && j.Hari === hari &&
+        Number(j.Jam_Ke) >= Number(startK) && Number(j.Jam_Ke) <= Number(endK)
+      );
+      if (overlaps.length > 0) return { label: 'Permintaan bertumpuk', cls: 'warn' };
+      if (used) return { label: 'Sudah terpakai jadwal', cls: 'err' };
+      return { label: 'Tersedia', cls: 'ok' };
+    }
+
+    function renderPermintaan(el) {
+      const idAuto = nextCode('REQ-', state.data.PERMINTAAN, 'ID_Permintaan');
+      const pg = paginate(state.data.PERMINTAAN);
+      el.innerHTML = `
+        <div class="card">
+          <h3>Permintaan Guru (Boleh Banyak Rentang Terpisah per Hari)</h3>
+          <form id="formReq" class="form-grid">
+            <input name="ID_Permintaan" value="${idAuto}" required />
+            <select name="Kode_Guru" id="reqGuru">${state.data.GURU.map(g => `<option value="${g.Kode_Guru}">${g.Kode_Guru} - ${g.Nama_Guru}</option>`).join('')}</select>
+            <select name="Jenjang" id="reqJenjang"><option value="SEMUA">SEMUA</option><option value="MTs">MTs</option><option value="MA">MA</option></select>
+            <select name="Hari" id="reqHari">${HARI.map(h => `<option>${h}</option>`).join('')}</select>
+            <input type="number" name="Jam_Mulai_Ke" id="reqStart" min="1" max="15" value="1" required />
+            <input type="number" name="Jam_Selesai_Ke" id="reqEnd" min="1" max="15" value="2" required />
+            <select name="Jenis_Permintaan"><option value="PILIHAN">PILIHAN</option><option value="WAJIB">WAJIB</option><option value="TIDAK_TERSEDIA">TIDAK_TERSEDIA</option></select>
+            <input type="number" name="Bobot" min="1" max="5" value="3" required />
+            <input name="Catatan" placeholder="Catatan (mis. JP 1-2, 4-5, 7-8)" />
+            <button class="btn" type="submit">Simpan Permintaan</button>
+          </form>
+          <div>Indikator langsung: <span class="badge ok" id="reqIndicator">Tersedia</span></div>
+        </div>
+        <div class="card">
+          <div class="table-wrap"><table><thead><tr><th>ID</th><th>Guru</th><th>Jenjang</th><th>Hari</th><th>Rentang JP</th><th>Jenis</th><th>Bobot</th><th>Status_Cek</th><th>Aksi</th></tr></thead><tbody>
+            ${pg.slice.length ? pg.slice.map(p => `<tr>
+              <td>${p.ID_Permintaan}</td><td>${p.Kode_Guru}</td><td>${p.Jenjang}</td><td>${p.Hari}</td>
+              <td>${p.Jam_Mulai_Ke}–${p.Jam_Selesai_Ke}</td><td>${p.Jenis_Permintaan}</td><td>${p.Bobot}</td><td>${p.Status_Cek || ''}</td>
+              <td><button class="btn danger" data-del="${p.ID_Permintaan}">Hapus</button></td>
+            </tr>`).join('') : '<tr><td colspan="9" class="empty">Belum ada permintaan guru.</td></tr>'}
+          </tbody></table></div>
+          ${renderPager(pg.total, pg.pages, pg.page)}
+        </div>
+      `;
+      const refreshInd = () => {
+        const ind = computeRequestIndicator(
+          document.getElementById('reqGuru').value,
+          document.getElementById('reqJenjang').value,
+          document.getElementById('reqHari').value,
+          document.getElementById('reqStart').value,
+          document.getElementById('reqEnd').value
+        );
+        const b = document.getElementById('reqIndicator');
+        b.textContent = ind.label;
+        b.className = 'badge ' + ind.cls;
+      };
+      ['reqGuru','reqJenjang','reqHari','reqStart','reqEnd'].forEach(id => {
+        const node = document.getElementById(id);
+        if (node) node.addEventListener('input', refreshInd);
+      });
+      refreshInd();
+      bindCrudEvents('PERMINTAAN', 'ID_Permintaan', 'formReq', state.data.PERMINTAAN);
+    }
+
+    function renderGenerate(el) {
+      const gen = state.lastGenerate;
+      el.innerHTML = `
+        <div class="card">
+          <h3>Generate Jadwal Otomatis (Deterministik MRV + Backtracking)</h3>
+          <p style="color:var(--muted);font-size:13px">
+            Algoritma tidak menggunakan <code>Math.random()</code> sehingga hasil dapat direproduksi. Jika langkah backtracking tercapai, sisa tugas memakai fallback greedy dan tidak mengklaim optimalitas global.
+          </p>
+          <div class="toolbar">
+            <label><input type="checkbox" id="keepLocked" checked /> Pertahankan jadwal TERKUNCI</label>
+            <button class="btn" id="btnGen">Generate Jadwal</button>
+            <button class="btn secondary" id="btnRegen">Regenerate</button>
+            <button class="btn success" id="btnLock">Kunci Jadwal (Setelah Validasi)</button>
+          </div>
+          ${gen ? `<div class="toolbar">
+            <span class="badge ${gen.fullSolved ? 'ok' : 'warn'}">${gen.fullSolved ? 'Penuh Terjadwal' : 'Parsial / Perlu Cek'}</span>
+            <span>Total Slot Terjadwal: <strong>${gen.totalPlaced}</strong></span>
+            <span>Tugas Belum Terpenuhi: <strong>${gen.incompleteTasks.length}</strong></span>
+          </div>` : ''}
+        </div>
+        ${gen && gen.incompleteTasks.length ? `<div class="card">
+          <h4>Daftar Tugas Belum Terjadwal / JP Belum Terpenuhi</h4>
+          <div class="table-wrap"><table><thead><tr><th>ID Tugas</th><th>Guru</th><th>Mapel</th><th>Rombel</th><th>Jenjang</th><th>Target</th><th>Terjadwal</th><th>Selisih</th></tr></thead><tbody>
+            ${gen.incompleteTasks.map(u => `<tr>
+              <td>${u.ID_Tugas}</td><td>${u.Kode_Guru}</td><td>${u.Kode_Mapel}</td><td>${u.Kode_Rombel}</td>
+              <td>${u.Jenjang}</td><td>${u.JP_Target}</td><td>${u.JP_Terjadwal}</td><td>${u.Selisih}</td>
+            </tr>`).join('')}
+          </tbody></table></div>
+        </div>` : ''}
+      `;
+      const runGen = async () => {
+        try {
+          state.loading = true; render();
+          const res = await apiPost({ action: 'generate', options: { keepLocked: document.getElementById('keepLocked').checked } });
+          state.lastGenerate = res;
+          state.data.JADWAL = res.jadwal || [];
+          state.data.VALIDASI = (res.validation && res.validation.issues) || [];
+          notify('Generate selesai: ' + res.totalPlaced + ' slot terjadwal.', 'ok');
+        } catch (err) {
+          notify(err.message, 'err');
+        } finally {
+          state.loading = false; render();
+        }
+      };
+      document.getElementById('btnGen').onclick = runGen;
+      document.getElementById('btnRegen').onclick = runGen;
+      document.getElementById('btnLock').onclick = async () => {
+        try {
+          state.loading = true; render();
+          const res = await apiPost({ action: 'lockSchedule' });
+          notify('Jadwal berhasil dikunci (' + res.lockedCount + ' slot).', 'ok');
+          await loadBootstrap();
+        } catch (err) {
+          notify(err.message, 'err');
+        } finally {
+          state.loading = false; render();
+        }
+      };
+    }
+
+    function renderTampilan(el) {
+      const f = state.ui;
+      const rows = state.data.JADWAL.filter(j =>
+        (!f.jenjang || j.Jenjang === f.jenjang) &&
+        (!f.hari || j.Hari === f.hari) &&
+        (!f.rombel || j.Kode_Rombel === f.rombel) &&
+        (!f.guru || j.Kode_Guru === f.guru)
+      );
+      const jamMax = Math.max(1, ...rows.map(r => Number(r.Jam_Ke || 0)));
+      const jamNums = Array.from({ length: jamMax }, (_, i) => i + 1);
+
+      el.innerHTML = `
+        <div class="card">
+          <div class="toolbar">
+            <select id="fltJenjang"><option value="">Semua Jenjang</option><option ${f.jenjang==='MTs'?'selected':''}>MTs</option><option ${f.jenjang==='MA'?'selected':''}>MA</option></select>
+            <select id="fltHari"><option value="">Semua Hari</option>${HARI.map(h => `<option ${f.hari===h?'selected':''}>${h}</option>`).join('')}</select>
+            <select id="fltRombel"><option value="">Semua Rombel</option>${state.data.ROMBEL.map(r => `<option value="${r.Kode_Rombel}" ${f.rombel===r.Kode_Rombel?'selected':''}>${r.Kode_Rombel}</option>`).join('')}</select>
+            <select id="fltGuru"><option value="">Semua Guru</option>${state.data.GURU.map(g => `<option value="${g.Kode_Guru}" ${f.guru===g.Kode_Guru?'selected':''}>${g.Kode_Guru}</option>`).join('')}</select>
+            <button class="btn secondary" onclick="window.print()">Cetak</button>
+            <button class="btn" id="btnExportCsv">Ekspor CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table class="grid-matrix"><thead><tr><th>JP</th>${HARI.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
+              ${jamNums.map(jp => `<tr>
+                <td><strong>JP ${jp}</strong></td>
+                ${HARI.map(h => {
+                  const items = rows.filter(r => r.Hari === h && Number(r.Jam_Ke) === jp);
+                  return `<td>${items.map(it => `<div class="slot-cell"><strong>${it.Kode_Rombel}</strong> (${it.Jenjang})<br>${it.Kode_Mapel} · ${it.Kode_Guru}<br><small>${it.Mulai}-${it.Selesai}</small></div>`).join('')}</td>`;
+                }).join('')}
+              </tr>`).join('')}
+            </tbody></table>
+          </div>
+        </div>
+      `;
+      ['fltJenjang','fltHari','fltRombel','fltGuru'].forEach((id, idx) => {
+        const keys = ['jenjang','hari','rombel','guru'];
+        document.getElementById(id).addEventListener('change', e => { state.ui[keys[idx]] = e.target.value; render(); });
+      });
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const headers = ['ID_Jadwal','Jenjang','Hari','Jam_Ke','Mulai','Selesai','Kode_Rombel','Kode_Guru','Kode_Mapel','Status'];
+        const csv = [headers.join(',')].concat(rows.map(r => headers.map(h => '"' + String(r[h] || '').replace(/"/g,'""') + '"').join(','))).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'jadwal_kbm_elsyarief.csv';
+        a.click();
+      });
+    }
+
+    function renderValidasi(el) {
+      const issues = state.data.VALIDASI;
+      el.innerHTML = `
+        <div class="card">
+          <div class="toolbar">
+            <button class="btn" id="btnRunVal">Jalankan Validasi Penuh</button>
+            <span class="badge ${issues.length ? 'err' : 'ok'}">${issues.length} Temuan</span>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Jenis Masalah</th><th>Jenjang</th><th>Hari</th><th>Jam</th><th>Guru</th><th>Rombel</th><th>Keterangan</th></tr></thead><tbody>
+            ${issues.length ? issues.map(v => `<tr>
+              <td>${v.Waktu_Cek}</td><td><span class="badge err">${v.Jenis_Masalah}</span></td><td>${v.Jenjang}</td>
+              <td>${v.Hari}</td><td>${v.Jam_Ke}</td><td>${v.Kode_Guru}</td><td>${v.Kode_Rombel}</td><td>${v.Keterangan}</td>
+            </tr>`).join('') : '<tr><td colspan="8" class="empty">Tidak ada pelanggaran aturan.</td></tr>'}
+          </tbody></table></div>
+        </div>
+      `;
+      document.getElementById('btnRunVal').onclick = async () => {
+        try {
+          state.loading = true; render();
+          const res = await apiPost({ action: 'validate' });
+          state.data.VALIDASI = res.issues || [];
+          notify('Validasi selesai: ' + res.total + ' temuan.', 'ok');
+        } catch (err) {
+          notify(err.message, 'err');
+        } finally {
+          state.loading = false; render();
+        }
+      };
+    }
+
+    function bindCrudEvents(sheet, keyField, formId) {
+      const search = document.getElementById('searchInput');
+      if (search) search.addEventListener('input', e => { state.ui.search = e.target.value; state.ui.page = 1; render(); });
+
+      const pgPrev = document.getElementById('pgPrev');
+      const pgNext = document.getElementById('pgNext');
+      if (pgPrev) pgPrev.onclick = () => { state.ui.page = Math.max(1, state.ui.page - 1); render(); };
+      if (pgNext) pgNext.onclick = () => { state.ui.page += 1; render(); };
+
+      const form = document.getElementById(formId);
+      if (form) {
+        form.addEventListener('submit', async e => {
+          e.preventDefault();
+          const rec = Object.fromEntries(new FormData(form).entries());
+          try {
+            state.loading = true; render();
+            await apiPost({ action: 'upsert', sheet, keyField, data: rec });
+            notify('Data ' + sheet + ' tersimpan.', 'ok');
+            await loadBootstrap();
+          } catch (err) {
+            notify(err.message, 'err');
+            state.loading = false; render();
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-edit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const obj = JSON.parse(btn.dataset.edit);
+          Object.entries(obj).forEach(([k, v]) => {
+            const inp = form && form.elements[k];
+            if (inp) inp.value = v;
+          });
+        });
+      });
+
+      document.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const val = btn.dataset.del;
+          if (!confirm('Hapus data ' + val + '?')) return;
+          try {
+            state.loading = true; render();
+            await apiPost({ action: 'delete', sheet, keyField, keyValue: val });
+            notify('Data ' + val + ' dihapus.', 'ok');
+            await loadBootstrap();
+          } catch (err) {
+            notify(err.message, 'err');
+            state.loading = false; render();
+          }
+        });
+      });
+    }
+
+    async function loadBootstrap() {
+      try {
+        state.loading = true;
+        render();
+        const data = await apiGet({ action: 'bootstrap' });
+        state.data = Object.assign(state.data, data);
+        document.getElementById('apiStatus').textContent = 'Terhubung ke Google Spreadsheet';
+      } catch (err) {
+        document.getElementById('apiStatus').textContent = 'Mode offline / gagal terhubung';
+        notify('Gagal memuat API: ' + err.message, 'err');
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    document.getElementById('btnToggleMenu').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('open');
+    });
+    document.getElementById('btnRefresh').addEventListener('click', loadBootstrap);
+
+    loadBootstrap();
+  </script>
+</body>
+</html>
