@@ -134,12 +134,41 @@
     .modal-backdrop.open { display: flex; }
     .modal-box { background: #fff; border-radius: 12px; width: 100%; max-width: 520px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    /* Proyek V3: Loading Spinner di Tengah Layar */
+    .loading-overlay {
+      position: fixed; inset: 0; background: rgba(15, 41, 74, .42);
+      backdrop-filter: blur(2px);
+      display: none; align-items: center; justify-content: center; z-index: 110; padding: 16px;
+    }
+    .loading-overlay.open { display: flex; }
+    .loading-card {
+      background: #fff; color: var(--navy); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px 28px; min-width: 220px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      box-shadow: 0 18px 45px rgba(15, 41, 74, .28);
+    }
+    .spinner {
+      width: 40px; height: 40px; border: 4px solid #dce6f3;
+      border-top-color: var(--blue); border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 13.5px; font-weight: 600; text-align: center; }
+
+    /* Proyek V3: Toast / Notifikasi Sukses & Peringatan di Tengah Layar */
     .toast {
-      position: fixed; right: 18px; bottom: 18px; background: var(--navy); color: #fff;
-      padding: 12px 16px; border-radius: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.18); z-index: 100; font-size: 13.5px; display: none;
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      background: var(--navy); color: #fff;
+      padding: 16px 24px; border-radius: 12px; max-width: 420px; width: calc(100% - 32px);
+      text-align: center; box-shadow: 0 18px 48px rgba(0,0,0,.28);
+      z-index: 120; font-size: 14px; font-weight: 600; display: none;
+      border: 2px solid rgba(255,255,255,.18);
     }
     .toast.err { background: var(--red); }
     .toast.ok { background: var(--green); }
+    .toast.warn { background: #b45309; }
+
     .empty { text-align: center; padding: 24px; color: var(--muted); }
     .alloc-mts { background: #e0f2fe; }
     .alloc-ma { background: #fee2e2; }
@@ -147,6 +176,7 @@
     .alloc-select { padding: 3px 4px; font-size: 11.5px; min-width: 56px; }
     .step-box { border: 1px solid var(--border); border-radius: 9px; padding: 12px; margin-bottom: 12px; background: #fafcff; }
     .step-title { font-size: 12.5px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+    .level-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
     .class-grid { display: flex; flex-wrap: wrap; gap: 8px; }
     .class-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: #fff; border-radius: 7px; padding: 6px 10px; font-size: 12.5px; cursor: pointer; }
     .class-chip.taken { background: #fef9c3; border-color: #eab308; color: #713f12; cursor: not-allowed; opacity: .92; }
@@ -213,12 +243,20 @@
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <!-- Proyek V3: Overlay Loading Spinner Tengah Layar -->
+  <div class="loading-overlay" id="loadingOverlay" aria-live="polite">
+    <div class="loading-card">
+      <div class="spinner"></div>
+      <div class="loading-text" id="loadingText">Sedang memuat data...</div>
+    </div>
+  </div>
+
+  <!-- Proyek V3: Notifikasi Tengah Layar -->
+  <div class="toast" id="toast" role="alert"></div>
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbwU_FUTOfYq907egR9sSQK0OIooq6FtNG3TGQAezl-fSVAdOYFicajOdz_FgTY3H9_d/exec';
 
-    // Urutan menu sesuai rekap: 3. Rombel & Wali Kelas, 4. Data Mapel
     const MENUS = [
       { id: 'dashboard', label: '1. Dashboard' },
       { id: 'guru', label: '2. Data Guru' },
@@ -237,6 +275,7 @@
     const state = {
       activeMenu: 'dashboard',
       loading: false,
+      loadingText: 'Sedang memuat data...',
       lastGenerate: null,
       data: {
         PENGATURAN: [], GURU: [], MAPEL: [], ALOKASI_MAPEL: [], ROMBEL: [],
@@ -259,7 +298,7 @@
         tugasRombels: [],
         tugasSearch: '',
         openAccordions: {},
-        viewMode: 'kelas', // 'kelas' | 'semua'
+        viewMode: 'kelas',
         highlightGuru: '',
         page: 1,
         pageSize: 15
@@ -267,6 +306,15 @@
     };
 
     let modalSubmitCallback = null;
+
+    function setLoading(isLoading, text = 'Sedang memuat data...') {
+      state.loading = !!isLoading;
+      state.loadingText = text;
+      const ov = document.getElementById('loadingOverlay');
+      const lt = document.getElementById('loadingText');
+      if (lt) lt.textContent = text;
+      if (ov) ov.classList.toggle('open', state.loading);
+    }
 
     function openPreviewModal(title, bodyHtml, onSave) {
       document.getElementById('modalTitle').textContent = title;
@@ -291,10 +339,9 @@
       el.className = 'toast ' + type;
       el.style.display = 'block';
       clearTimeout(notify._t);
-      notify._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
+      notify._t = setTimeout(() => { el.style.display = 'none'; }, 2800);
     }
 
-    // Normalisasi waktu HH:MM (menangani Date, ISO 1899-12-30T...Z dengan WIB/Asia/Jakarta, HH:MM:SS)
     function formatJamHM(val) {
       if (val === null || val === undefined || val === '') return '';
       if (val instanceof Date && !isNaN(val.getTime())) {
@@ -362,6 +409,25 @@
       return String(row.Alokasi_JP);
     }
 
+    function syncLocalUpsert(sheet, keyField, data) {
+      const arr = state.data[sheet];
+      if (!Array.isArray(arr)) return;
+      const keyVal = String(data[keyField] || '').trim();
+      const idx = arr.findIndex(r => String(r[keyField]).trim() === keyVal);
+      if (idx >= 0) arr[idx] = Object.assign({}, arr[idx], data);
+      else arr.push(Object.assign({}, data));
+    }
+
+    function syncLocalDelete(sheet, keyField, keyValue) {
+      const arr = state.data[sheet];
+      if (!Array.isArray(arr)) return;
+      const target = String(keyValue).trim();
+      state.data[sheet] = arr.filter(r => String(r[keyField]).trim() !== target);
+      if (sheet === 'MAPEL') {
+        state.data.ALOKASI_MAPEL = state.data.ALOKASI_MAPEL.filter(a => String(a.Kode_Mapel).trim() !== target);
+      }
+    }
+
     function renderNav() {
       const nav = document.getElementById('navMenu');
       nav.innerHTML = MENUS.map(m =>
@@ -392,11 +458,6 @@
       const menu = MENUS.find(m => m.id === state.activeMenu);
       document.getElementById('pageTitle').textContent = menu ? menu.label : '1. Dashboard';
       const container = document.getElementById('appContent');
-
-      if (state.loading) {
-        container.innerHTML = `<div class="card empty">Memproses data...</div>`;
-        return;
-      }
 
       switch (state.activeMenu) {
         case 'dashboard': renderDashboard(container); break;
@@ -487,11 +548,19 @@
           const kVal = document.getElementById('mKodeGuru').value.trim();
           const nVal = document.getElementById('mNamaGuru').value.trim();
           if (!kVal || !nVal) return notify('Kode Guru dan Nama Guru wajib diisi.', 'err');
+          const rec = { Kode_Guru: kVal, Nama_Guru: nVal, Status: status, Catatan: '' };
           closePreviewModal();
-          state.loading = true; render();
-          await apiPost({ action: 'upsert', sheet: 'GURU', keyField: 'Kode_Guru', data: { Kode_Guru: kVal, Nama_Guru: nVal, Status: status, Catatan: '' } });
-          notify('Data guru tersimpan.', 'ok');
-          await loadBootstrap();
+          try {
+            setLoading(true, 'Sedang menyimpan data guru...');
+            await apiPost({ action: 'upsert', sheet: 'GURU', keyField: 'Kode_Guru', data: rec });
+            syncLocalUpsert('GURU', 'Kode_Guru', rec);
+            render();
+            notify('Data guru tersimpan.', 'ok');
+          } catch (err) {
+            notify(err.message, 'err');
+          } finally {
+            setLoading(false);
+          }
         });
       };
 
@@ -557,11 +626,19 @@
           if (!nVal) return notify('Nama Kelas wajib diisi.', 'err');
           const slug = (jVal + '-' + nVal).toUpperCase().replace(/[^A-Z0-9]+/g, '-');
           const kode = row ? row.Kode_Rombel : slug;
+          const rec = { Kode_Rombel: kode, Jenjang: jVal, Nama_Rombel: nVal, Wali_Kelas: wVal, Status: status };
           closePreviewModal();
-          state.loading = true; render();
-          await apiPost({ action: 'upsert', sheet: 'ROMBEL', keyField: 'Kode_Rombel', data: { Kode_Rombel: kode, Jenjang: jVal, Nama_Rombel: nVal, Wali_Kelas: wVal, Status: status } });
-          notify('Data rombel tersimpan.', 'ok');
-          await loadBootstrap();
+          try {
+            setLoading(true, 'Sedang menyimpan data rombel...');
+            await apiPost({ action: 'upsert', sheet: 'ROMBEL', keyField: 'Kode_Rombel', data: rec });
+            syncLocalUpsert('ROMBEL', 'Kode_Rombel', rec);
+            render();
+            notify('Data rombel tersimpan.', 'ok');
+          } catch (err) {
+            notify(err.message, 'err');
+          } finally {
+            setLoading(false);
+          }
         });
       };
 
@@ -591,7 +668,7 @@
       bindListEvents('ROMBEL', 'Kode_Rombel');
     }
 
-    // 4. DATA MAPEL (Sticky Header + Sticky Nama Mapel + Corner z-index: 10 + Nowrap + Alokasi -pilih-, 0-6 + JML)
+    // 4. DATA MAPEL
     function renderMapel(el) {
       const q = state.ui.search.toLowerCase();
       const filtered = state.data.MAPEL.filter(m =>
@@ -613,11 +690,19 @@
         `, async () => {
           const nVal = document.getElementById('mNamaMapel').value.trim();
           if (!nVal) return notify('Nama Mapel wajib diisi.', 'err');
+          const rec = { Kode_Mapel: kode, Nama_Mapel: nVal, Status: status, Keterangan: '' };
           closePreviewModal();
-          state.loading = true; render();
-          await apiPost({ action: 'upsert', sheet: 'MAPEL', keyField: 'Kode_Mapel', data: { Kode_Mapel: kode, Nama_Mapel: nVal, Status: status, Keterangan: '' } });
-          notify('Data mapel tersimpan.', 'ok');
-          await loadBootstrap();
+          try {
+            setLoading(true, 'Sedang menyimpan mata pelajaran...');
+            await apiPost({ action: 'upsert', sheet: 'MAPEL', keyField: 'Kode_Mapel', data: rec });
+            syncLocalUpsert('MAPEL', 'Kode_Mapel', rec);
+            render();
+            notify('Data mapel tersimpan.', 'ok');
+          } catch (err) {
+            notify(err.message, 'err');
+          } finally {
+            setLoading(false);
+          }
         });
       };
 
@@ -705,21 +790,31 @@
           grouped[km][kr] = sel.value;
         });
         try {
-          state.loading = true; render();
-          for (const km of Object.keys(grouped)) {
+          setLoading(true, 'Sedang menyimpan alokasi waktu...');
+          const keys = Object.keys(grouped);
+          for (let i = 0; i < keys.length; i++) {
+            const km = keys[i];
             await apiPost({ action: 'saveAlokasiMapel', kodeMapel: km, allocations: grouped[km] });
+            state.data.ALOKASI_MAPEL = state.data.ALOKASI_MAPEL.filter(a => String(a.Kode_Mapel).trim() !== String(km).trim());
+            Object.keys(grouped[km]).forEach(kr => {
+              const val = String(grouped[km][kr] ?? '').trim();
+              if (val !== '' && val !== '-') {
+                state.data.ALOKASI_MAPEL.push({ Kode_Mapel: km, Kode_Rombel: kr, Alokasi_JP: Number(val) });
+              }
+            });
           }
+          render();
           notify('Alokasi waktu seluruh mapel tersimpan.', 'ok');
-          await loadBootstrap();
         } catch (err) {
           notify(err.message, 'err');
-          state.loading = false; render();
+        } finally {
+          setLoading(false);
         }
       };
       bindListEvents('MAPEL', 'Kode_Mapel');
     }
 
-    // 5. JAM PELAJARAN (Jam Mulai Senin terpisah + UPACARA + durasi otomatis normal vs Jumat + koreksi manual)
+    // 5. JAM PELAJARAN
     function addMinutes(timeStr, mins) {
       const clean = formatJamHM(timeStr) || '07:00';
       const [h, m] = clean.split(':').map(Number);
@@ -823,18 +918,14 @@
         };
       };
 
-      const bindJamDeletes = () => {
-        document.querySelectorAll('.j-del').forEach(b => b.onclick = () => b.closest('tr').remove());
-      };
-      bindJamDeletes();
-
+      document.querySelectorAll('.j-del').forEach(b => b.onclick = () => b.closest('tr').remove());
       document.getElementById('jamJenjangSel').onchange = e => { state.ui.jamJenjang = e.target.value; render(); };
       document.getElementById('btnGenJam').onclick = () => {
         readCfg();
         const generated = buildAutoJamRows(jenjang, state.ui.jamConfig[jenjang]);
         state.data[jenjang === 'MA' ? 'JAM_MA' : 'JAM_MTS'] = generated;
-        notify('Jam ' + jenjang + ' digenerate otomatis. Silakan koreksi jika perlu lalu Simpan.', 'ok');
         render();
+        notify('Jam ' + jenjang + ' digenerate otomatis. Silakan koreksi jika perlu lalu Simpan.', 'ok');
       };
 
       document.getElementById('btnSaveJam').onclick = async () => {
@@ -847,50 +938,56 @@
           Jenis: tr.querySelector('.j-jenis').value
         }));
         try {
-          state.loading = true; render();
+          setLoading(true, 'Sedang menyimpan konfigurasi jam...');
           await apiPost({ action: 'saveJam', jenjang, rows: rowsOut });
           state.data[jenjang === 'MA' ? 'JAM_MA' : 'JAM_MTS'] = rowsOut;
+          render();
           notify('Konfigurasi jam ' + jenjang + ' tersimpan.', 'ok');
         } catch (err) {
           notify(err.message, 'err');
         } finally {
-          state.loading = false; render();
+          setLoading(false);
         }
       };
     }
 
-    // 6. PEMBAGIAN TUGAS (Toggle Pilih Semua / Kosongkan semua + blokir & peringatan mapel yang sudah diampu guru lain)
+    // 6. PEMBAGIAN TUGAS (V3: perbaikan dropdown guru, tombol toggle per jenjang MTs & MA, blokir & peringatan)
     function renderTugas(el) {
-      const groupedByTingkat = {};
+      const levels = [
+        { key: 'MTs', title: 'TINGKAT MTs', label: 'MTs' },
+        { key: 'MA', title: 'TINGKAT MA', label: 'MA' }
+      ];
+      const groupedByLevel = { MTs: [], MA: [] };
       state.data.ROMBEL.forEach(r => {
-        const grp = r.Jenjang === 'MA' ? 'TINGKAT MA' : 'TINGKAT MTs';
-        if (!groupedByTingkat[grp]) groupedByTingkat[grp] = [];
-        groupedByTingkat[grp].push(r);
+        const lvl = r.Jenjang === 'MA' ? 'MA' : 'MTs';
+        groupedByLevel[lvl].push(r);
       });
 
-      const guruMap = Object.fromEntries(state.data.GURU.map(g => [String(g.Kode_Guru), g.Nama_Guru]));
-      const mapelMap = Object.fromEntries(state.data.MAPEL.map(m => [String(m.Kode_Mapel), m.Nama_Mapel]));
+      const guruMap = Object.fromEntries(state.data.GURU.map(g => [String(g.Kode_Guru).trim(), g.Nama_Guru]));
+      const mapelMap = Object.fromEntries(state.data.MAPEL.map(m => [String(m.Kode_Mapel).trim(), m.Nama_Mapel]));
 
-      // Mapel + Rombel yang sudah diampu guru lain
+      const selectedGuru = String(state.ui.tugasGuru || '').trim();
+      const selectedMapel = String(state.ui.tugasMapel || '').trim();
+
       const takenByOther = {};
-      if (state.ui.tugasMapel) {
+      if (selectedMapel) {
         state.data.TUGAS_MENGAJAR.forEach(t => {
-          if (String(t.Kode_Mapel) === String(state.ui.tugasMapel) && String(t.Kode_Guru) !== String(state.ui.tugasGuru)) {
-            takenByOther[String(t.Kode_Rombel)] = guruMap[t.Kode_Guru] || t.Kode_Guru;
+          if (String(t.Kode_Mapel).trim() === selectedMapel && String(t.Kode_Guru).trim() !== selectedGuru) {
+            takenByOther[String(t.Kode_Rombel).trim()] = guruMap[String(t.Kode_Guru).trim()] || t.Kode_Guru;
           }
         });
       }
 
-      // Bersihkan state terpilih jika ternyata terkunci oleh guru lain
-      state.ui.tugasRombels = state.ui.tugasRombels.filter(kr => !takenByOther[kr]);
-      const selectedSet = new Set(state.ui.tugasRombels);
-      const availableRombels = state.data.ROMBEL.filter(r => !takenByOther[String(r.Kode_Rombel)]).map(r => String(r.Kode_Rombel));
+      state.ui.tugasRombels = state.ui.tugasRombels.filter(kr => !takenByOther[String(kr).trim()]);
+      const selectedSet = new Set(state.ui.tugasRombels.map(kr => String(kr).trim()));
+      const availableRombels = state.data.ROMBEL.filter(r => !takenByOther[String(r.Kode_Rombel).trim()]).map(r => String(r.Kode_Rombel).trim());
       const hasAnySelected = selectedSet.size > 0;
 
       const tugasByGuru = {};
       state.data.TUGAS_MENGAJAR.forEach(t => {
-        if (!tugasByGuru[t.Kode_Guru]) tugasByGuru[t.Kode_Guru] = [];
-        tugasByGuru[t.Kode_Guru].push(t);
+        const kg = String(t.Kode_Guru).trim();
+        if (!tugasByGuru[kg]) tugasByGuru[kg] = [];
+        tugasByGuru[kg].push(t);
       });
 
       const q = state.ui.tugasSearch.toLowerCase();
@@ -898,8 +995,40 @@
         const nama = (guruMap[kg] || '').toLowerCase();
         const items = tugasByGuru[kg] || [];
         return nama.includes(q) || kg.toLowerCase().includes(q) ||
-          items.some(it => (mapelMap[it.Kode_Mapel] || '').toLowerCase().includes(q) || it.Kode_Rombel.toLowerCase().includes(q));
+          items.some(it => (mapelMap[String(it.Kode_Mapel).trim()] || '').toLowerCase().includes(q) || String(it.Kode_Rombel).toLowerCase().includes(q));
       });
+
+      const levelSectionsHtml = levels.map(lvl => {
+        const list = groupedByLevel[lvl.key] || [];
+        const availIds = list.filter(r => !takenByOther[String(r.Kode_Rombel).trim()]).map(r => String(r.Kode_Rombel).trim());
+        const selectedInLevel = availIds.filter(id => selectedSet.has(id));
+        const allLevelSelected = availIds.length > 0 && selectedInLevel.length === availIds.length;
+        return `
+          <div style="margin-bottom:12px">
+            <div class="level-head">
+              <div style="font-size:11.5px;font-weight:700;color:var(--muted)">${lvl.title}</div>
+              <button type="button" class="btn sm ${allLevelSelected ? 'danger' : ''}" data-toggle-level="${lvl.key}">
+                ${allLevelSelected ? `Kosongkan Semua ${lvl.label}` : `Pilih Semua ${lvl.label}`}
+              </button>
+            </div>
+            <div class="class-grid">
+              ${list.length ? list.map(r => {
+                const kr = String(r.Kode_Rombel).trim();
+                const holder = takenByOther[kr];
+                const jp = getAllocationValue(selectedMapel, kr) || 0;
+                const checked = selectedSet.has(kr) ? 'checked' : '';
+                if (holder) {
+                  return `<label class="class-chip taken" data-holder="${holder}" data-kelas="${r.Nama_Rombel}" title="Sudah diampu oleh ${holder}">
+                    <input type="checkbox" class="t-rombel-locked" disabled />
+                    <span>${r.Nama_Rombel} <small style="color:var(--muted)">(${jp} JP)</small><small class="taken-note">Diampu: ${holder}</small></span>
+                  </label>`;
+                }
+                return `<label class="class-chip"><input type="checkbox" class="t-rombel" value="${kr}" ${checked} /> ${r.Nama_Rombel} <small style="color:var(--muted)">(${jp} JP)</small></label>`;
+              }).join('') : '<span style="font-size:12px;color:var(--muted)">Belum ada rombel.</span>'}
+            </div>
+          </div>
+        `;
+      }).join('');
 
       el.innerHTML = `
         <div class="card">
@@ -907,68 +1036,55 @@
           <div class="step-box">
             <div class="step-title">1. PILIH GURU</div>
             <select id="tGuru" style="width:100%">
-              <option value="">-- Pilih Guru --</option>
-              ${state.data.GURU.map(g => `<option value="${g.Kode_Guru}" ${state.ui.tugasGuru===g.Kode_Guru?'selected':''}>${g.Kode_Guru} - ${g.Nama_Guru}</option>`).join('')}
+              <option value="">-pilih-</option>
+              ${state.data.GURU.map(g => {
+                const kg = String(g.Kode_Guru).trim();
+                return `<option value="${kg}" ${selectedGuru === kg ? 'selected' : ''}>${kg} - ${g.Nama_Guru}</option>`;
+              }).join('')}
             </select>
           </div>
           <div class="step-box">
             <div class="step-title">2. PILIH MATA PELAJARAN</div>
             <select id="tMapel" style="width:100%">
-              <option value="">-- Pilih Mata Pelajaran --</option>
-              ${state.data.MAPEL.map(m => `<option value="${m.Kode_Mapel}" ${state.ui.tugasMapel===m.Kode_Mapel?'selected':''}>${m.Nama_Mapel}</option>`).join('')}
+              <option value="">-pilih-</option>
+              ${state.data.MAPEL.map(m => {
+                const km = String(m.Kode_Mapel).trim();
+                return `<option value="${km}" ${selectedMapel === km ? 'selected' : ''}>${m.Nama_Mapel}</option>`;
+              }).join('')}
             </select>
           </div>
           <div class="step-box">
             <div class="toolbar" style="justify-content:space-between">
               <div class="step-title" style="margin:0">3. PILIH KELAS YANG DIAJAR</div>
-              <button class="btn sm ${hasAnySelected ? 'danger' : ''}" id="btnTogglePilih">${hasAnySelected ? 'Kosongkan semua' : 'Pilih Semua'}</button>
+              <button type="button" class="btn sm ${hasAnySelected ? 'danger' : ''}" id="btnTogglePilih">${hasAnySelected ? 'Kosongkan semua' : 'Pilih Semua'}</button>
             </div>
-            ${Object.keys(groupedByTingkat).map(grp => `
-              <div style="margin-bottom:10px">
-                <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px">${grp}</div>
-                <div class="class-grid">
-                  ${groupedByTingkat[grp].map(r => {
-                    const kr = String(r.Kode_Rombel);
-                    const holder = takenByOther[kr];
-                    const jp = getAllocationValue(state.ui.tugasMapel, kr) || 0;
-                    const checked = selectedSet.has(kr) ? 'checked' : '';
-                    if (holder) {
-                      return `<label class="class-chip taken" data-holder="${holder}" data-kelas="${r.Nama_Rombel}" title="Sudah diampu oleh ${holder}">
-                        <input type="checkbox" class="t-rombel-locked" disabled />
-                        <span>${r.Nama_Rombel} <small style="color:var(--muted)">(${jp} JP)</small><small class="taken-note">Diampu: ${holder}</small></span>
-                      </label>`;
-                    }
-                    return `<label class="class-chip"><input type="checkbox" class="t-rombel" value="${kr}" ${checked} /> ${r.Nama_Rombel} <small style="color:var(--muted)">(${jp} JP)</small></label>`;
-                  }).join('')}
-                </div>
-              </div>
-            `).join('')}
+            ${levelSectionsHtml}
             <div class="badge warn" style="margin-top:6px">Kelas yang dipilih (${selectedSet.size}): ${Array.from(selectedSet).join(', ') || 'Belum ada kelas dicentang'}</div>
           </div>
-          <button class="btn" style="width:100%" id="btnSimpanTugas">Simpan Pembagian Tugas</button>
+          <button type="button" class="btn" style="width:100%" id="btnSimpanTugas">Simpan Pembagian Tugas</button>
         </div>
 
         <div class="card">
           <div class="toolbar" style="justify-content:space-between">
             <h3 style="margin:0">Daftar Penugasan Aktif <span class="badge ok">${state.data.TUGAS_MENGAJAR.length}</span></h3>
-            <button class="btn danger sm" id="btnResetTugas">Reset Semua Pembagian Tugas</button>
+            <button type="button" class="btn danger sm" id="btnResetTugas">Reset Semua Pembagian Tugas</button>
           </div>
           <input id="tugasSearch" placeholder="Cari nama guru, mapel, atau kelas..." value="${state.ui.tugasSearch}" style="width:100%;margin-bottom:12px" />
           ${guruIds.length ? guruIds.map(kg => {
             const items = tugasByGuru[kg];
             const isOpen = !!state.ui.openAccordions[kg];
             return `<div class="accordion-item ${isOpen ? 'open' : ''}">
-              <button class="accordion-head" data-acc="${kg}">
+              <button type="button" class="accordion-head" data-acc="${kg}">
                 <span>${guruMap[kg] || kg} <small style="font-weight:400;color:var(--muted)">(${items.length} rombel/mapel aktif)</small></span>
                 <span>${isOpen ? '▲' : '▼'}</span>
               </button>
               <div class="accordion-body">
                 <table><thead><tr><th>Mapel</th><th>Rombel</th><th>JP (dari Mapel)</th><th>Aksi</th></tr></thead><tbody>
                   ${items.map(it => `<tr>
-                    <td>${mapelMap[it.Kode_Mapel] || it.Kode_Mapel}</td>
+                    <td>${mapelMap[String(it.Kode_Mapel).trim()] || it.Kode_Mapel}</td>
                     <td>${it.Kode_Rombel}</td>
                     <td>${it.JP_per_Minggu}</td>
-                    <td><button class="btn danger sm btn-del-tugas" data-id="${it.ID_Tugas}">Hapus</button></td>
+                    <td><button type="button" class="btn danger sm btn-del-tugas" data-id="${it.ID_Tugas}">Hapus</button></td>
                   </tr>`).join('')}
                 </tbody></table>
               </div>
@@ -977,31 +1093,56 @@
         </div>
       `;
 
-      document.getElementById('tGuru').onchange = e => { state.ui.tugasGuru = e.target.value; render(); };
-      document.getElementById('tMapel').onchange = e => { state.ui.tugasMapel = e.target.value; render(); };
+      const guruSel = document.getElementById('tGuru');
+      guruSel.value = selectedGuru;
+      guruSel.addEventListener('change', e => {
+        state.ui.tugasGuru = String(e.target.value || '').trim();
+        render();
+      });
+
+      const mapelSel = document.getElementById('tMapel');
+      mapelSel.value = selectedMapel;
+      mapelSel.addEventListener('change', e => {
+        state.ui.tugasMapel = String(e.target.value || '').trim();
+        render();
+      });
 
       document.querySelectorAll('.class-chip.taken').forEach(chip => {
         chip.addEventListener('click', e => {
           e.preventDefault();
-          notify(`Mapel ini di kelas ${chip.dataset.kelas} sudah diampu oleh ${chip.dataset.holder}.`, 'err');
+          notify(`Mapel ini di kelas ${chip.dataset.kelas} sudah diampu oleh ${chip.dataset.holder}.`, 'warn');
         });
       });
 
-      document.querySelectorAll('.t-rombel').forEach(cb => cb.onchange = () => {
-        const s = new Set(state.ui.tugasRombels);
-        if (cb.checked) s.add(cb.value); else s.delete(cb.value);
+      document.querySelectorAll('.t-rombel').forEach(cb => cb.addEventListener('change', () => {
+        const s = new Set(state.ui.tugasRombels.map(x => String(x).trim()));
+        if (cb.checked) s.add(String(cb.value).trim()); else s.delete(String(cb.value).trim());
         state.ui.tugasRombels = Array.from(s);
         render();
-      });
+      }));
 
       document.getElementById('btnTogglePilih').onclick = () => {
-        if (state.ui.tugasRombels.length > 0) {
-          state.ui.tugasRombels = [];
-        } else {
-          state.ui.tugasRombels = availableRombels.slice();
-        }
+        state.ui.tugasRombels = state.ui.tugasRombels.length > 0 ? [] : availableRombels.slice();
         render();
       };
+
+      document.querySelectorAll('[data-toggle-level]').forEach(btn => {
+        btn.onclick = () => {
+          const lvl = btn.dataset.toggleLevel;
+          const availIds = (groupedByLevel[lvl] || [])
+            .filter(r => !takenByOther[String(r.Kode_Rombel).trim()])
+            .map(r => String(r.Kode_Rombel).trim());
+          const s = new Set(state.ui.tugasRombels.map(x => String(x).trim()));
+          const allSelected = availIds.length > 0 && availIds.every(id => s.has(id));
+          if (allSelected) {
+            availIds.forEach(id => s.delete(id));
+          } else {
+            availIds.forEach(id => s.add(id));
+          }
+          state.ui.tugasRombels = Array.from(s);
+          render();
+        };
+      });
 
       document.getElementById('tugasSearch').oninput = e => { state.ui.tugasSearch = e.target.value; render(); };
       document.querySelectorAll('.accordion-head').forEach(btn => btn.onclick = () => {
@@ -1011,47 +1152,61 @@
       });
 
       document.getElementById('btnSimpanTugas').onclick = async () => {
-        const kg = state.ui.tugasGuru;
-        const km = state.ui.tugasMapel;
-        const krs = state.ui.tugasRombels.filter(kr => !takenByOther[kr]);
+        const kg = String(state.ui.tugasGuru || '').trim();
+        const km = String(state.ui.tugasMapel || '').trim();
+        const krs = state.ui.tugasRombels.map(x => String(x).trim()).filter(kr => !takenByOther[kr]);
         if (!kg || !km || !krs.length) return notify('Pilih guru, mapel, dan minimal 1 kelas yang tersedia.', 'err');
         try {
-          state.loading = true; render();
+          setLoading(true, 'Sedang menyimpan pembagian tugas...');
           for (let i = 0; i < krs.length; i++) {
             const kr = krs[i];
             const jp = Number(getAllocationValue(km, kr) || 2);
-            const existing = state.data.TUGAS_MENGAJAR.find(t => t.Kode_Guru === kg && t.Kode_Mapel === km && t.Kode_Rombel === kr);
+            const existing = state.data.TUGAS_MENGAJAR.find(t => String(t.Kode_Guru).trim() === kg && String(t.Kode_Mapel).trim() === km && String(t.Kode_Rombel).trim() === kr);
             const idTugas = existing ? existing.ID_Tugas : `TGS-${kg}-${km}-${kr}`.replace(/[^A-Z0-9-]/gi, '');
-            await apiPost({
-              action: 'upsert', sheet: 'TUGAS_MENGAJAR', keyField: 'ID_Tugas',
-              data: { ID_Tugas: idTugas, Kode_Guru: kg, Kode_Mapel: km, Kode_Rombel: kr, JP_per_Minggu: jp, Prioritas: 3, Catatan: 'Auto-alokasi Mapel' }
-            });
+            const rec = { ID_Tugas: idTugas, Kode_Guru: kg, Kode_Mapel: km, Kode_Rombel: kr, JP_per_Minggu: jp, Prioritas: 3, Catatan: 'Auto-alokasi Mapel' };
+            await apiPost({ action: 'upsert', sheet: 'TUGAS_MENGAJAR', keyField: 'ID_Tugas', data: rec });
+            syncLocalUpsert('TUGAS_MENGAJAR', 'ID_Tugas', rec);
           }
           state.ui.tugasRombels = [];
+          render();
           notify('Pembagian tugas tersimpan.', 'ok');
-          await loadBootstrap();
         } catch (err) {
           notify(err.message, 'err');
-          state.loading = false; render();
+        } finally {
+          setLoading(false);
         }
       };
 
       document.querySelectorAll('.btn-del-tugas').forEach(btn => btn.onclick = async () => {
         if (!confirm('Hapus tugas ini?')) return;
-        state.loading = true; render();
-        await apiPost({ action: 'delete', sheet: 'TUGAS_MENGAJAR', keyField: 'ID_Tugas', keyValue: btn.dataset.id });
-        notify('Tugas dihapus.', 'ok');
-        await loadBootstrap();
+        try {
+          setLoading(true, 'Sedang menghapus tugas...');
+          await apiPost({ action: 'delete', sheet: 'TUGAS_MENGAJAR', keyField: 'ID_Tugas', keyValue: btn.dataset.id });
+          syncLocalDelete('TUGAS_MENGAJAR', 'ID_Tugas', btn.dataset.id);
+          render();
+          notify('Tugas dihapus.', 'ok');
+        } catch (err) {
+          notify(err.message, 'err');
+        } finally {
+          setLoading(false);
+        }
       });
 
       document.getElementById('btnResetTugas').onclick = async () => {
         if (!confirm('Reset semua pembagian tugas?')) return;
-        state.loading = true; render();
-        for (const t of state.data.TUGAS_MENGAJAR) {
-          await apiPost({ action: 'delete', sheet: 'TUGAS_MENGAJAR', keyField: 'ID_Tugas', keyValue: t.ID_Tugas });
+        try {
+          setLoading(true, 'Sedang mereset pembagian tugas...');
+          for (const t of state.data.TUGAS_MENGAJAR) {
+            await apiPost({ action: 'delete', sheet: 'TUGAS_MENGAJAR', keyField: 'ID_Tugas', keyValue: t.ID_Tugas });
+          }
+          state.data.TUGAS_MENGAJAR = [];
+          render();
+          notify('Semua pembagian tugas direset.', 'ok');
+        } catch (err) {
+          notify(err.message, 'err');
+        } finally {
+          setLoading(false);
         }
-        notify('Semua pembagian tugas direset.', 'ok');
-        await loadBootstrap();
       };
     }
 
@@ -1101,10 +1256,17 @@
             Catatan: document.getElementById('eReqCat').value
           };
           closePreviewModal();
-          state.loading = true; render();
-          await apiPost({ action: 'upsert', sheet: 'PERMINTAAN', keyField: 'ID_Permintaan', data });
-          notify('Permintaan diperbarui.', 'ok');
-          await loadBootstrap();
+          try {
+            setLoading(true, 'Sedang menyimpan permintaan...');
+            await apiPost({ action: 'upsert', sheet: 'PERMINTAAN', keyField: 'ID_Permintaan', data });
+            syncLocalUpsert('PERMINTAAN', 'ID_Permintaan', data);
+            render();
+            notify('Permintaan diperbarui.', 'ok');
+          } catch (err) {
+            notify(err.message, 'err');
+          } finally {
+            setLoading(false);
+          }
         });
       };
 
@@ -1157,10 +1319,17 @@
       document.getElementById('formReq').addEventListener('submit', async e => {
         e.preventDefault();
         const rec = Object.fromEntries(new FormData(e.target).entries());
-        state.loading = true; render();
-        await apiPost({ action: 'upsert', sheet: 'PERMINTAAN', keyField: 'ID_Permintaan', data: rec });
-        notify('Permintaan tersimpan.', 'ok');
-        await loadBootstrap();
+        try {
+          setLoading(true, 'Sedang menyimpan permintaan...');
+          await apiPost({ action: 'upsert', sheet: 'PERMINTAAN', keyField: 'ID_Permintaan', data: rec });
+          syncLocalUpsert('PERMINTAAN', 'ID_Permintaan', rec);
+          render();
+          notify('Permintaan tersimpan.', 'ok');
+        } catch (err) {
+          notify(err.message, 'err');
+        } finally {
+          setLoading(false);
+        }
       });
       document.querySelectorAll('.btn-edit-req').forEach(btn => btn.onclick = () => openEditReq(pg.slice[Number(btn.dataset.idx)]));
       bindListEvents('PERMINTAAN', 'ID_Permintaan');
@@ -1186,30 +1355,38 @@
         </div>
       `;
       const runGen = async () => {
-        state.loading = true; render();
-        const res = await apiPost({ action: 'generate', options: { keepLocked: document.getElementById('keepLocked').checked } });
-        state.lastGenerate = res;
-        state.data.JADWAL = res.jadwal || [];
-        state.data.VALIDASI = (res.validation && res.validation.issues) || [];
-        notify('Generate selesai: ' + res.totalPlaced + ' slot terjadwal.', 'ok');
-        state.loading = false; render();
+        try {
+          setLoading(true, 'Sedang menggenerate jadwal...');
+          const res = await apiPost({ action: 'generate', options: { keepLocked: document.getElementById('keepLocked').checked } });
+          state.lastGenerate = res;
+          state.data.JADWAL = res.jadwal || [];
+          state.data.VALIDASI = (res.validation && res.validation.issues) || [];
+          render();
+          notify('Generate selesai: ' + res.totalPlaced + ' slot terjadwal.', 'ok');
+        } catch (err) {
+          notify(err.message, 'err');
+        } finally {
+          setLoading(false);
+        }
       };
       document.getElementById('btnGen').onclick = runGen;
       document.getElementById('btnRegen').onclick = runGen;
       document.getElementById('btnLock').onclick = async () => {
         try {
-          state.loading = true; render();
+          setLoading(true, 'Sedang mengunci jadwal...');
           const res = await apiPost({ action: 'lockSchedule' });
+          syncLocalUpsert('PENGATURAN', 'Kunci', { Kunci: 'STATUS_JADWAL', Nilai: 'TERKUNCI', Keterangan: 'Jadwal dikunci setelah validasi' });
+          render();
           notify('Jadwal berhasil dikunci (' + res.lockedCount + ' slot).', 'ok');
-          await loadBootstrap();
         } catch (err) {
           notify(err.message, 'err');
-          state.loading = false; render();
+        } finally {
+          setLoading(false);
         }
       };
     }
 
-    // 9. TAMPILAN JADWAL (Format jam HH:MM selaras 5. Jam Pelajaran + highlight guru + Download JPG & Excel)
+    // 9. TAMPILAN JADWAL
     function renderTampilan(el) {
       const guruMap = Object.fromEntries(state.data.GURU.map(g => [String(g.Kode_Guru), g.Nama_Guru]));
       const mapelMap = Object.fromEntries(state.data.MAPEL.map(m => [String(m.Kode_Mapel), m.Nama_Mapel]));
@@ -1363,12 +1540,20 @@
       document.getElementById('selHighlightGuru').onchange = e => { state.ui.highlightGuru = e.target.value; render(); };
 
       document.getElementById('btnDlJpg').onclick = async () => {
-        const area = document.getElementById('jadwalExportArea');
-        const canvas = await html2canvas(area, { scale: 2, backgroundColor: '#ffffff' });
-        const link = document.createElement('a');
-        link.download = `jadwal_${state.ui.viewMode}_${selectedRombel || 'semua'}.jpg`;
-        link.href = canvas.toDataURL('image/jpeg', 0.95);
-        link.click();
+        try {
+          setLoading(true, 'Sedang menyiapkan JPG...');
+          const area = document.getElementById('jadwalExportArea');
+          const canvas = await html2canvas(area, { scale: 2, backgroundColor: '#ffffff' });
+          const link = document.createElement('a');
+          link.download = `jadwal_${state.ui.viewMode}_${selectedRombel || 'semua'}.jpg`;
+          link.href = canvas.toDataURL('image/jpeg', 0.95);
+          link.click();
+          notify('JPG berhasil diunduh.', 'ok');
+        } catch (err) {
+          notify('Gagal mengunduh JPG: ' + err.message, 'err');
+        } finally {
+          setLoading(false);
+        }
       };
 
       document.getElementById('btnDlExcel').onclick = () => {
@@ -1379,6 +1564,7 @@
         link.download = `jadwal_${state.ui.viewMode}_${selectedRombel || 'semua'}.xls`;
         link.href = URL.createObjectURL(blob);
         link.click();
+        notify('Excel berhasil diunduh.', 'ok');
       };
     }
 
@@ -1400,11 +1586,17 @@
         </div>
       `;
       document.getElementById('btnRunVal').onclick = async () => {
-        state.loading = true; render();
-        const res = await apiPost({ action: 'validate' });
-        state.data.VALIDASI = res.issues || [];
-        notify('Validasi selesai: ' + res.total + ' temuan.', 'ok');
-        state.loading = false; render();
+        try {
+          setLoading(true, 'Sedang memvalidasi jadwal...');
+          const res = await apiPost({ action: 'validate' });
+          state.data.VALIDASI = res.issues || [];
+          render();
+          notify('Validasi selesai: ' + res.total + ' temuan.', 'ok');
+        } catch (err) {
+          notify(err.message, 'err');
+        } finally {
+          setLoading(false);
+        }
       };
     }
 
@@ -1419,27 +1611,34 @@
         btn.onclick = async () => {
           const val = btn.dataset.del;
           if (!confirm('Hapus data ' + val + '?')) return;
-          state.loading = true; render();
-          await apiPost({ action: 'delete', sheet, keyField, keyValue: val });
-          notify('Data ' + val + ' dihapus.', 'ok');
-          await loadBootstrap();
+          try {
+            setLoading(true, 'Sedang menghapus data...');
+            await apiPost({ action: 'delete', sheet, keyField, keyValue: val });
+            syncLocalDelete(sheet, keyField, val);
+            render();
+            notify('Data ' + val + ' dihapus.', 'ok');
+          } catch (err) {
+            notify(err.message, 'err');
+          } finally {
+            setLoading(false);
+          }
         };
       });
     }
 
     async function loadBootstrap() {
       try {
-        state.loading = true;
-        render();
+        setLoading(true, 'Sedang memuat data...');
         const data = await apiGet({ action: 'bootstrap' });
         state.data = Object.assign(state.data, data);
         document.getElementById('apiStatus').textContent = 'Terhubung ke Google Spreadsheet';
+        render();
       } catch (err) {
         document.getElementById('apiStatus').textContent = 'Mode offline / gagal terhubung';
+        render();
         notify('Gagal memuat API: ' + err.message, 'err');
       } finally {
-        state.loading = false;
-        render();
+        setLoading(false);
       }
     }
 
