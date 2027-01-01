@@ -81,6 +81,48 @@
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: middle; }
     th { background: #f0f5fc; color: var(--navy); font-weight: 600; }
+
+    /* Menu 4: Sticky Header + Sticky Kolom Nama Mapel + Corner z-index: 10 + Nowrap */
+    .mapel-scroll-wrap {
+      max-height: 65vh;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .mapel-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+    .mapel-table thead tr:first-child th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #f0f5fc;
+    }
+    .mapel-table thead tr:nth-child(2) th {
+      position: sticky;
+      top: 34px;
+      z-index: 5;
+    }
+    .mapel-table .col-nama-mapel {
+      position: sticky;
+      left: 0;
+      min-width: 190px;
+      max-width: 300px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: #ffffff;
+      z-index: 3;
+      box-shadow: 2px 0 0 var(--border);
+    }
+    .mapel-table thead .col-nama-mapel {
+      z-index: 6;
+      background: #f0f5fc;
+    }
+    .mapel-table thead tr:first-child th.col-nama-mapel.corner-lock {
+      z-index: 10;
+      background: #e3edf9;
+    }
+
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
     .badge.ok { background: var(--green-bg); color: var(--green); }
     .badge.err { background: var(--red-bg); color: var(--red); }
@@ -107,6 +149,8 @@
     .step-title { font-size: 12.5px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
     .class-grid { display: flex; flex-wrap: wrap; gap: 8px; }
     .class-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: #fff; border-radius: 7px; padding: 6px 10px; font-size: 12.5px; cursor: pointer; }
+    .class-chip.taken { background: #fef9c3; border-color: #eab308; color: #713f12; cursor: not-allowed; opacity: .92; }
+    .class-chip small.taken-note { display: block; font-size: 10.5px; color: #92400e; font-weight: 600; }
     .accordion-item { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
     .accordion-head { width: 100%; background: #f8fbff; border: 0; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; color: var(--navy); }
     .accordion-body { display: none; padding: 12px 14px; background: #fff; border-top: 1px solid var(--border); }
@@ -207,8 +251,8 @@
         guru: '',
         jamJenjang: 'MTs',
         jamConfig: {
-          MTs: { mulai: '07:00', upacara: 30, kbmNormal: 40, istirahatNormal: 15, jpNormal: 8, kbmJumat: 35, istirahatJumat: 15, jpJumat: 5 },
-          MA:  { mulai: '07:00', upacara: 30, kbmNormal: 40, istirahatNormal: 15, jpNormal: 8, kbmJumat: 35, istirahatJumat: 15, jpJumat: 5 }
+          MTs: { mulaiSenin: '06:50', mulai: '07:15', upacara: 30, kbmNormal: 40, istirahatNormal: 25, jpNormal: 8, kbmJumat: 35, istirahatJumat: 25, jpJumat: 6 },
+          MA:  { mulaiSenin: '06:50', mulai: '07:15', upacara: 30, kbmNormal: 40, istirahatNormal: 25, jpNormal: 8, kbmJumat: 35, istirahatJumat: 25, jpJumat: 6 }
         },
         tugasGuru: '',
         tugasMapel: '',
@@ -248,6 +292,36 @@
       el.style.display = 'block';
       clearTimeout(notify._t);
       notify._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    // Normalisasi waktu HH:MM (menangani Date, ISO 1899-12-30T...Z dengan WIB/Asia/Jakarta, HH:MM:SS)
+    function formatJamHM(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(val);
+        const h = parts.find(p => p.type === 'hour')?.value || '00';
+        const m = parts.find(p => p.type === 'minute')?.value || '00';
+        return `${h}:${m}`;
+      }
+      const s = String(val).trim();
+      const isoMatch = s.match(/T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/i);
+      if (isoMatch) {
+        const dt = new Date(s);
+        if (!isNaN(dt.getTime())) {
+          const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false
+          }).formatToParts(dt);
+          const h = parts.find(p => p.type === 'hour')?.value || isoMatch[1];
+          const m = parts.find(p => p.type === 'minute')?.value || isoMatch[2];
+          return `${h}:${m}`;
+        }
+        return `${isoMatch[1]}:${isoMatch[2]}`;
+      }
+      const hm = s.match(/^(\d{1,2}):(\d{2})/);
+      if (hm) return `${String(Number(hm[1])).padStart(2, '0')}:${hm[2]}`;
+      return s;
     }
 
     async function apiGet(params = {}) {
@@ -387,7 +461,7 @@
       `;
     }
 
-    // 2. DATA GURU (tanpa Catatan, modal preview Kode Guru & Nama Guru)
+    // 2. DATA GURU
     function renderGuru(el) {
       const q = state.ui.search.toLowerCase();
       const filtered = state.data.GURU.filter(g =>
@@ -447,7 +521,7 @@
       bindListEvents('GURU', 'Kode_Guru');
     }
 
-    // 3. ROMBEL & WALI KELAS (modal preview: Jenjang, Nama Kelas, dropdown Wali Kelas, kode otomatis di balik layar)
+    // 3. ROMBEL & WALI KELAS
     function renderRombel(el) {
       const q = state.ui.search.toLowerCase();
       const filtered = state.data.ROMBEL.filter(r =>
@@ -517,7 +591,7 @@
       bindListEvents('ROMBEL', 'Kode_Rombel');
     }
 
-    // 4. DATA MAPEL (tanpa Keterangan, modal preview Nama Mapel saja, blok Alokasi Waktu -pilih-, 0-6 + JML)
+    // 4. DATA MAPEL (Sticky Header + Sticky Nama Mapel + Corner z-index: 10 + Nowrap + Alokasi -pilih-, 0-6 + JML)
     function renderMapel(el) {
       const q = state.ui.search.toLowerCase();
       const filtered = state.data.MAPEL.filter(m =>
@@ -563,44 +637,46 @@
               <button class="btn success" id="btnSaveAlokasi">Simpan Alokasi Waktu</button>
             </div>
           </div>
-          <div class="table-wrap"><table>
-            <thead>
-              <tr>
-                <th rowspan="2">Nama Mapel</th>
-                <th rowspan="2">Status</th>
-                ${mtsRombels.length ? `<th colspan="${mtsRombels.length}" style="text-align:center">ALOKASI WAKTU — MTs</th>` : ''}
-                ${maRombels.length ? `<th colspan="${maRombels.length}" style="text-align:center">ALOKASI WAKTU — MA</th>` : ''}
-                <th rowspan="2" style="text-align:center">JML</th>
-                <th rowspan="2">Aksi</th>
-              </tr>
-              <tr>
-                ${mtsRombels.map(r => `<th class="alloc-mts">${r.Nama_Rombel}</th>`).join('')}
-                ${maRombels.map(r => `<th class="alloc-ma">${r.Nama_Rombel}</th>`).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              ${filtered.length ? filtered.map((m, idx) => {
-                let total = 0;
-                const cells = allRombels.map(r => {
-                  const v = getAllocationValue(m.Kode_Mapel, r.Kode_Rombel);
-                  const num = Number(v);
-                  if (v !== '' && !isNaN(num)) total += num;
-                  const cls = r.Jenjang === 'MA' ? 'alloc-ma' : 'alloc-mts';
-                  return `<td class="${cls}"><select class="alloc-select" data-mapel="${m.Kode_Mapel}" data-rombel="${r.Kode_Rombel}">${optsHtml(v)}</select></td>`;
-                }).join('');
-                return `<tr>
-                  <td><strong>${m.Nama_Mapel}</strong></td>
-                  <td><span class="badge ok">${m.Status || 'AKTIF'}</span></td>
-                  ${cells}
-                  <td class="alloc-jml" id="jml-${m.Kode_Mapel}">${total}</td>
-                  <td style="white-space:nowrap">
-                    <button class="btn secondary sm btn-edit-mapel" data-idx="${idx}">Edit</button>
-                    <button class="btn danger sm" data-del="${m.Kode_Mapel}">Hapus</button>
-                  </td>
-                </tr>`;
-              }).join('') : '<tr><td colspan="' + (4 + allRombels.length) + '" class="empty">Belum ada data mapel.</td></tr>'}
-            </tbody>
-          </table></div>
+          <div class="mapel-scroll-wrap">
+            <table class="mapel-table">
+              <thead>
+                <tr>
+                  <th rowspan="2" class="col-nama-mapel corner-lock">Nama Mapel</th>
+                  <th rowspan="2">Status</th>
+                  ${mtsRombels.length ? `<th colspan="${mtsRombels.length}" style="text-align:center">ALOKASI WAKTU — MTs</th>` : ''}
+                  ${maRombels.length ? `<th colspan="${maRombels.length}" style="text-align:center">ALOKASI WAKTU — MA</th>` : ''}
+                  <th rowspan="2" style="text-align:center">JML</th>
+                  <th rowspan="2">Aksi</th>
+                </tr>
+                <tr>
+                  ${mtsRombels.map(r => `<th class="alloc-mts">${r.Nama_Rombel}</th>`).join('')}
+                  ${maRombels.map(r => `<th class="alloc-ma">${r.Nama_Rombel}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.length ? filtered.map((m, idx) => {
+                  let total = 0;
+                  const cells = allRombels.map(r => {
+                    const v = getAllocationValue(m.Kode_Mapel, r.Kode_Rombel);
+                    const num = Number(v);
+                    if (v !== '' && !isNaN(num)) total += num;
+                    const cls = r.Jenjang === 'MA' ? 'alloc-ma' : 'alloc-mts';
+                    return `<td class="${cls}"><select class="alloc-select" data-mapel="${m.Kode_Mapel}" data-rombel="${r.Kode_Rombel}">${optsHtml(v)}</select></td>`;
+                  }).join('');
+                  return `<tr>
+                    <td class="col-nama-mapel" title="${m.Nama_Mapel}"><strong>${m.Nama_Mapel}</strong></td>
+                    <td><span class="badge ok">${m.Status || 'AKTIF'}</span></td>
+                    ${cells}
+                    <td class="alloc-jml" id="jml-${m.Kode_Mapel}">${total}</td>
+                    <td style="white-space:nowrap">
+                      <button class="btn secondary sm btn-edit-mapel" data-idx="${idx}">Edit</button>
+                      <button class="btn danger sm" data-del="${m.Kode_Mapel}">Hapus</button>
+                    </td>
+                  </tr>`;
+                }).join('') : '<tr><td colspan="' + (4 + allRombels.length) + '" class="empty">Belum ada data mapel.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
         </div>
       `;
 
@@ -643,9 +719,10 @@
       bindListEvents('MAPEL', 'Kode_Mapel');
     }
 
-    // 5. JAM PELAJARAN (tambah UPACARA + pengaturan durasi otomatis normal vs Jumat + koreksi manual)
+    // 5. JAM PELAJARAN (Jam Mulai Senin terpisah + UPACARA + durasi otomatis normal vs Jumat + koreksi manual)
     function addMinutes(timeStr, mins) {
-      const [h, m] = timeStr.split(':').map(Number);
+      const clean = formatJamHM(timeStr) || '07:00';
+      const [h, m] = clean.split(':').map(Number);
       const total = h * 60 + m + Number(mins || 0);
       const nh = String(Math.floor(total / 60) % 24).padStart(2, '0');
       const nm = String(total % 60).padStart(2, '0');
@@ -655,10 +732,10 @@
     function buildAutoJamRows(jenjang, cfg) {
       const rows = [];
       HARI.forEach(hari => {
-        let cur = cfg.mulai || '07:00';
-        let jamKe = 1;
         const isJumat = hari === 'Jumat';
         const isSenin = hari === 'Senin';
+        let cur = isSenin ? (cfg.mulaiSenin || cfg.mulai || '06:50') : (cfg.mulai || '07:15');
+        let jamKe = 1;
         const durKbm = isJumat ? Number(cfg.kbmJumat) : Number(cfg.kbmNormal);
         const durIst = isJumat ? Number(cfg.istirahatJumat) : Number(cfg.istirahatNormal);
         const totalJp = isJumat ? Number(cfg.jpJumat) : Number(cfg.jpNormal);
@@ -702,7 +779,8 @@
           <div class="step-box">
             <div class="step-title">Pengaturan Durasi Otomatis (${jenjang})</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
-              <div class="field-group"><label>Jam Mulai</label><input type="time" id="cfgMulai" value="${cfg.mulai}" /></div>
+              <div class="field-group"><label>Jam Mulai Senin</label><input type="time" id="cfgMulaiSenin" value="${formatJamHM(cfg.mulaiSenin) || '06:50'}" /></div>
+              <div class="field-group"><label>Jam Mulai</label><input type="time" id="cfgMulai" value="${formatJamHM(cfg.mulai) || '07:15'}" /></div>
               <div class="field-group"><label>Upacara (mnt)</label><input type="number" id="cfgUpacara" value="${cfg.upacara}" min="0" /></div>
               <div class="field-group"><label>KBM Normal (mnt)</label><input type="number" id="cfgKbmNormal" value="${cfg.kbmNormal}" min="15" /></div>
               <div class="field-group"><label>Istirahat Normal (mnt)</label><input type="number" id="cfgIstNormal" value="${cfg.istirahatNormal}" min="0" /></div>
@@ -717,8 +795,8 @@
               ${rows.map(r => `<tr>
                 <td><select class="j-hari">${HARI.map(h => `<option ${r.Hari===h?'selected':''}>${h}</option>`).join('')}</select></td>
                 <td><input type="number" class="j-ke" value="${r.Jam_Ke}" min="0" style="width:70px" /></td>
-                <td><input type="time" class="j-mulai" value="${r.Mulai}" /></td>
-                <td><input type="time" class="j-selesai" value="${r.Selesai}" /></td>
+                <td><input type="time" class="j-mulai" value="${formatJamHM(r.Mulai)}" /></td>
+                <td><input type="time" class="j-selesai" value="${formatJamHM(r.Selesai)}" /></td>
                 <td><select class="j-jenis">
                   <option ${r.Jenis==='UPACARA'?'selected':''}>UPACARA</option>
                   <option ${r.Jenis==='KBM'?'selected':''}>KBM</option>
@@ -733,14 +811,15 @@
 
       const readCfg = () => {
         state.ui.jamConfig[jenjang] = {
-          mulai: document.getElementById('cfgMulai').value || '07:00',
+          mulaiSenin: document.getElementById('cfgMulaiSenin').value || '06:50',
+          mulai: document.getElementById('cfgMulai').value || '07:15',
           upacara: Number(document.getElementById('cfgUpacara').value || 0),
           kbmNormal: Number(document.getElementById('cfgKbmNormal').value || 40),
-          istirahatNormal: Number(document.getElementById('cfgIstNormal').value || 15),
+          istirahatNormal: Number(document.getElementById('cfgIstNormal').value || 25),
           jpNormal: Number(document.getElementById('cfgJpNormal').value || 8),
           kbmJumat: Number(document.getElementById('cfgKbmJumat').value || 35),
-          istirahatJumat: Number(document.getElementById('cfgIstJumat').value || 15),
-          jpJumat: Number(document.getElementById('cfgJpJumat').value || 5)
+          istirahatJumat: Number(document.getElementById('cfgIstJumat').value || 25),
+          jpJumat: Number(document.getElementById('cfgJpJumat').value || 6)
         };
       };
 
@@ -763,8 +842,8 @@
           Jenjang: jenjang,
           Hari: tr.querySelector('.j-hari').value,
           Jam_Ke: Number(tr.querySelector('.j-ke').value),
-          Mulai: tr.querySelector('.j-mulai').value,
-          Selesai: tr.querySelector('.j-selesai').value,
+          Mulai: formatJamHM(tr.querySelector('.j-mulai').value),
+          Selesai: formatJamHM(tr.querySelector('.j-selesai').value),
           Jenis: tr.querySelector('.j-jenis').value
         }));
         try {
@@ -780,19 +859,33 @@
       };
     }
 
-    // 6. PEMBAGIAN TUGAS (3 langkah tanpa prioritas/JP manual + accordion per guru)
+    // 6. PEMBAGIAN TUGAS (Toggle Pilih Semua / Kosongkan semua + blokir & peringatan mapel yang sudah diampu guru lain)
     function renderTugas(el) {
       const groupedByTingkat = {};
       state.data.ROMBEL.forEach(r => {
-        const key = `${r.Jenjang} — ${r.Nama_Rombel}`;
         const grp = r.Jenjang === 'MA' ? 'TINGKAT MA' : 'TINGKAT MTs';
         if (!groupedByTingkat[grp]) groupedByTingkat[grp] = [];
         groupedByTingkat[grp].push(r);
       });
 
+      const guruMap = Object.fromEntries(state.data.GURU.map(g => [String(g.Kode_Guru), g.Nama_Guru]));
+      const mapelMap = Object.fromEntries(state.data.MAPEL.map(m => [String(m.Kode_Mapel), m.Nama_Mapel]));
+
+      // Mapel + Rombel yang sudah diampu guru lain
+      const takenByOther = {};
+      if (state.ui.tugasMapel) {
+        state.data.TUGAS_MENGAJAR.forEach(t => {
+          if (String(t.Kode_Mapel) === String(state.ui.tugasMapel) && String(t.Kode_Guru) !== String(state.ui.tugasGuru)) {
+            takenByOther[String(t.Kode_Rombel)] = guruMap[t.Kode_Guru] || t.Kode_Guru;
+          }
+        });
+      }
+
+      // Bersihkan state terpilih jika ternyata terkunci oleh guru lain
+      state.ui.tugasRombels = state.ui.tugasRombels.filter(kr => !takenByOther[kr]);
       const selectedSet = new Set(state.ui.tugasRombels);
-      const guruMap = Object.fromEntries(state.data.GURU.map(g => [g.Kode_Guru, g.Nama_Guru]));
-      const mapelMap = Object.fromEntries(state.data.MAPEL.map(m => [m.Kode_Mapel, m.Nama_Mapel]));
+      const availableRombels = state.data.ROMBEL.filter(r => !takenByOther[String(r.Kode_Rombel)]).map(r => String(r.Kode_Rombel));
+      const hasAnySelected = selectedSet.size > 0;
 
       const tugasByGuru = {};
       state.data.TUGAS_MENGAJAR.forEach(t => {
@@ -828,16 +921,24 @@
           <div class="step-box">
             <div class="toolbar" style="justify-content:space-between">
               <div class="step-title" style="margin:0">3. PILIH KELAS YANG DIAJAR</div>
-              <button class="btn secondary sm" id="btnPilihKosong">Pilih Semua Kosong</button>
+              <button class="btn sm ${hasAnySelected ? 'danger' : ''}" id="btnTogglePilih">${hasAnySelected ? 'Kosongkan semua' : 'Pilih Semua'}</button>
             </div>
             ${Object.keys(groupedByTingkat).map(grp => `
               <div style="margin-bottom:10px">
                 <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px">${grp}</div>
                 <div class="class-grid">
                   ${groupedByTingkat[grp].map(r => {
-                    const jp = getAllocationValue(state.ui.tugasMapel, r.Kode_Rombel) || 0;
-                    const checked = selectedSet.has(r.Kode_Rombel) ? 'checked' : '';
-                    return `<label class="class-chip"><input type="checkbox" class="t-rombel" value="${r.Kode_Rombel}" ${checked} /> ${r.Nama_Rombel} <small style="color:var(--muted)">(${jp} JP)</small></label>`;
+                    const kr = String(r.Kode_Rombel);
+                    const holder = takenByOther[kr];
+                    const jp = getAllocationValue(state.ui.tugasMapel, kr) || 0;
+                    const checked = selectedSet.has(kr) ? 'checked' : '';
+                    if (holder) {
+                      return `<label class="class-chip taken" data-holder="${holder}" data-kelas="${r.Nama_Rombel}" title="Sudah diampu oleh ${holder}">
+                        <input type="checkbox" class="t-rombel-locked" disabled />
+                        <span>${r.Nama_Rombel} <small style="color:var(--muted)">(${jp} JP)</small><small class="taken-note">Diampu: ${holder}</small></span>
+                      </label>`;
+                    }
+                    return `<label class="class-chip"><input type="checkbox" class="t-rombel" value="${kr}" ${checked} /> ${r.Nama_Rombel} <small style="color:var(--muted)">(${jp} JP)</small></label>`;
                   }).join('')}
                 </div>
               </div>
@@ -878,17 +979,30 @@
 
       document.getElementById('tGuru').onchange = e => { state.ui.tugasGuru = e.target.value; render(); };
       document.getElementById('tMapel').onchange = e => { state.ui.tugasMapel = e.target.value; render(); };
+
+      document.querySelectorAll('.class-chip.taken').forEach(chip => {
+        chip.addEventListener('click', e => {
+          e.preventDefault();
+          notify(`Mapel ini di kelas ${chip.dataset.kelas} sudah diampu oleh ${chip.dataset.holder}.`, 'err');
+        });
+      });
+
       document.querySelectorAll('.t-rombel').forEach(cb => cb.onchange = () => {
         const s = new Set(state.ui.tugasRombels);
         if (cb.checked) s.add(cb.value); else s.delete(cb.value);
         state.ui.tugasRombels = Array.from(s);
         render();
       });
-      document.getElementById('btnPilihKosong').onclick = () => {
-        const used = new Set(state.data.TUGAS_MENGAJAR.map(t => t.Kode_Rombel));
-        state.ui.tugasRombels = state.data.ROMBEL.filter(r => !used.has(r.Kode_Rombel)).map(r => r.Kode_Rombel);
+
+      document.getElementById('btnTogglePilih').onclick = () => {
+        if (state.ui.tugasRombels.length > 0) {
+          state.ui.tugasRombels = [];
+        } else {
+          state.ui.tugasRombels = availableRombels.slice();
+        }
         render();
       };
+
       document.getElementById('tugasSearch').oninput = e => { state.ui.tugasSearch = e.target.value; render(); };
       document.querySelectorAll('.accordion-head').forEach(btn => btn.onclick = () => {
         const k = btn.dataset.acc;
@@ -899,8 +1013,8 @@
       document.getElementById('btnSimpanTugas').onclick = async () => {
         const kg = state.ui.tugasGuru;
         const km = state.ui.tugasMapel;
-        const krs = state.ui.tugasRombels;
-        if (!kg || !km || !krs.length) return notify('Pilih guru, mapel, dan minimal 1 kelas.', 'err');
+        const krs = state.ui.tugasRombels.filter(kr => !takenByOther[kr]);
+        if (!kg || !km || !krs.length) return notify('Pilih guru, mapel, dan minimal 1 kelas yang tersedia.', 'err');
         try {
           state.loading = true; render();
           for (let i = 0; i < krs.length; i++) {
@@ -941,7 +1055,7 @@
       };
     }
 
-    // 7. PERMINTAAN GURU (label jelas di atas tiap input + indikator langsung + tombol Edit modal preview)
+    // 7. PERMINTAAN GURU
     function computeRequestIndicator(guru, hari, startK, endK) {
       const overlaps = state.data.PERMINTAAN.filter(p =>
         p.Kode_Guru === guru && p.Hari === hari &&
@@ -1052,7 +1166,7 @@
       bindListEvents('PERMINTAAN', 'ID_Permintaan');
     }
 
-    // 8. GENERATE JADWAL (dibiarkan sesuai struktur awal)
+    // 8. GENERATE JADWAL
     function renderGenerate(el) {
       const gen = state.lastGenerate;
       el.innerHTML = `
@@ -1095,7 +1209,7 @@
       };
     }
 
-    // 9. TAMPILAN JADWAL (2 mode ala foto + highlight warna saat pilih guru + Download JPG & Excel)
+    // 9. TAMPILAN JADWAL (Format jam HH:MM selaras 5. Jam Pelajaran + highlight guru + Download JPG & Excel)
     function renderTampilan(el) {
       const guruMap = Object.fromEntries(state.data.GURU.map(g => [String(g.Kode_Guru), g.Nama_Guru]));
       const mapelMap = Object.fromEntries(state.data.MAPEL.map(m => [String(m.Kode_Mapel), m.Nama_Mapel]));
@@ -1137,14 +1251,16 @@
                   const slots = slotsByHari[h] || [];
                   if (!slots.length) return '';
                   return slots.map((s, idx) => {
+                    const mulai = formatJamHM(s.Mulai);
+                    const selesai = formatJamHM(s.Selesai);
                     const hariCell = idx === 0 ? `<td rowspan="${slots.length}"><div class="vert-hari">${h.toUpperCase()}</div></td>` : '';
-                    if (s.Jenis === 'UPACARA') return `<tr class="row-upacara">${hariCell}<td>${s.Mulai} - ${s.Selesai}</td><td colspan="3">U P A C A R A</td></tr>`;
-                    if (s.Jenis === 'ISTIRAHAT') return `<tr class="row-istirahat">${hariCell}<td>${s.Mulai} - ${s.Selesai}</td><td colspan="3">I S T I R A H A T</td></tr>`;
+                    if (s.Jenis === 'UPACARA') return `<tr class="row-upacara">${hariCell}<td>${mulai} - ${selesai}</td><td colspan="3">U P A C A R A</td></tr>`;
+                    if (s.Jenis === 'ISTIRAHAT') return `<tr class="row-istirahat">${hariCell}<td>${mulai} - ${selesai}</td><td colspan="3">I S T I R A H A T</td></tr>`;
                     const hit = rowsJ.find(j => j.Hari === h && Number(j.Jam_Ke) === Number(s.Jam_Ke));
                     const kg = hit ? hit.Kode_Guru : '';
                     return `<tr>
                       ${hariCell}
-                      <td>${s.Mulai} - ${s.Selesai}</td>
+                      <td>${mulai} - ${selesai}</td>
                       <td class="${hlClass(kg)}">${kg || '-'}</td>
                       <td>${hit ? (mapelMap[hit.Kode_Mapel] || hit.Kode_Mapel) : '-'}</td>
                       <td>${hit ? (guruMap[hit.Kode_Guru] || hit.Kode_Guru) : '-'}</td>
@@ -1191,12 +1307,14 @@
                     const slots = slotsByHari[h] || [];
                     if (!slots.length) return '';
                     return slots.map((s, idx) => {
+                      const mulai = formatJamHM(s.Mulai);
+                      const selesai = formatJamHM(s.Selesai);
                       const hariCell = idx === 0 ? `<td rowspan="${slots.length}"><div class="vert-hari">${h.toUpperCase()}</div></td>` : '';
-                      if (s.Jenis === 'UPACARA') return `<tr class="row-upacara">${hariCell}<td>${s.Mulai}-${s.Selesai}</td><td colspan="${allRombels.length}">UPACARA</td></tr>`;
-                      if (s.Jenis === 'ISTIRAHAT') return `<tr class="row-istirahat">${hariCell}<td>${s.Mulai}-${s.Selesai}</td><td colspan="${allRombels.length}">ISTIRAHAT</td></tr>`;
+                      if (s.Jenis === 'UPACARA') return `<tr class="row-upacara">${hariCell}<td>${mulai}-${selesai}</td><td colspan="${allRombels.length}">UPACARA</td></tr>`;
+                      if (s.Jenis === 'ISTIRAHAT') return `<tr class="row-istirahat">${hariCell}<td>${mulai}-${selesai}</td><td colspan="${allRombels.length}">ISTIRAHAT</td></tr>`;
                       return `<tr>
                         ${hariCell}
-                        <td>${s.Mulai}-${s.Selesai}</td>
+                        <td>${mulai}-${selesai}</td>
                         ${allRombels.map(r => {
                           const hit = state.data.JADWAL.find(j => j.Hari === h && Number(j.Jam_Ke) === Number(s.Jam_Ke) && j.Kode_Rombel === r.Kode_Rombel);
                           const kg = hit ? hit.Kode_Guru : '';
@@ -1264,7 +1382,7 @@
       };
     }
 
-    // 10. VALIDASI (dibiarkan sesuai struktur awal)
+    // 10. VALIDASI
     function renderValidasi(el) {
       const issues = state.data.VALIDASI;
       el.innerHTML = `
