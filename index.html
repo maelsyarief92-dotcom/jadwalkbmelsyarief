@@ -371,26 +371,40 @@
       return s;
     }
 
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 30000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('Koneksi ke server melebihi batas waktu (30 detik).');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function apiGet(params = {}) {
       const url = new URL(API_URL);
       Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
-      const res = await fetch(url.toString());
+      const res = await fetchWithTimeout(url.toString(), {}, 30000);
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || 'Gagal memuat data API.');
       return json.data;
     }
 
     async function apiPost(body) {
-      const res = await fetch(API_URL, {
+      const res = await fetchWithTimeout(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(body)
-      });
+      }, 30000);
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || 'Operasi API gagal.');
       return json.data;
     }
-
     function nextCode(prefix, rows, field, pad = 3) {
       let maxNum = 0;
       rows.forEach(r => {
@@ -789,20 +803,22 @@
           if (!grouped[km]) grouped[km] = {};
           grouped[km][kr] = sel.value;
         });
+        const items = Object.keys(grouped).map(km => ({ kodeMapel: km, allocations: grouped[km] }));
+        if (!items.length) return notify('Tidak ada alokasi untuk disimpan.', 'warn');
         try {
           setLoading(true, 'Sedang menyimpan alokasi waktu...');
-          const keys = Object.keys(grouped);
-          for (let i = 0; i < keys.length; i++) {
-            const km = keys[i];
-            await apiPost({ action: 'saveAlokasiMapel', kodeMapel: km, allocations: grouped[km] });
-            state.data.ALOKASI_MAPEL = state.data.ALOKASI_MAPEL.filter(a => String(a.Kode_Mapel).trim() !== String(km).trim());
-            Object.keys(grouped[km]).forEach(kr => {
-              const val = String(grouped[km][kr] ?? '').trim();
+          await apiPost({ action: 'saveAlokasiMapelBatch', items });
+          const targetSet = new Set(items.map(it => String(it.kodeMapel).trim()));
+          state.data.ALOKASI_MAPEL = state.data.ALOKASI_MAPEL.filter(a => !targetSet.has(String(a.Kode_Mapel).trim()));
+          items.forEach(it => {
+            const km = String(it.kodeMapel).trim();
+            Object.keys(it.allocations || {}).forEach(kr => {
+              const val = String(it.allocations[kr] ?? '').trim();
               if (val !== '' && val !== '-') {
                 state.data.ALOKASI_MAPEL.push({ Kode_Mapel: km, Kode_Rombel: kr, Alokasi_JP: Number(val) });
               }
             });
-          }
+          });
           render();
           notify('Alokasi waktu seluruh mapel tersimpan.', 'ok');
         } catch (err) {
@@ -1156,17 +1172,16 @@
         const km = String(state.ui.tugasMapel || '').trim();
         const krs = state.ui.tugasRombels.map(x => String(x).trim()).filter(kr => !takenByOther[kr]);
         if (!kg || !km || !krs.length) return notify('Pilih guru, mapel, dan minimal 1 kelas yang tersedia.', 'err');
+        const rows = krs.map(kr => {
+          const jp = Number(getAllocationValue(km, kr) || 2);
+          const existing = state.data.TUGAS_MENGAJAR.find(t => String(t.Kode_Guru).trim() === kg && String(t.Kode_Mapel).trim() === km && String(t.Kode_Rombel).trim() === kr);
+          const idTugas = existing ? existing.ID_Tugas : `TGS-${kg}-${km}-${kr}`.replace(/[^A-Z0-9-]/gi, '');
+          return { ID_Tugas: idTugas, Kode_Guru: kg, Kode_Mapel: km, Kode_Rombel: kr, JP_per_Minggu: jp, Prioritas: 3, Catatan: 'Auto-alokasi Mapel' };
+        });
         try {
           setLoading(true, 'Sedang menyimpan pembagian tugas...');
-          for (let i = 0; i < krs.length; i++) {
-            const kr = krs[i];
-            const jp = Number(getAllocationValue(km, kr) || 2);
-            const existing = state.data.TUGAS_MENGAJAR.find(t => String(t.Kode_Guru).trim() === kg && String(t.Kode_Mapel).trim() === km && String(t.Kode_Rombel).trim() === kr);
-            const idTugas = existing ? existing.ID_Tugas : `TGS-${kg}-${km}-${kr}`.replace(/[^A-Z0-9-]/gi, '');
-            const rec = { ID_Tugas: idTugas, Kode_Guru: kg, Kode_Mapel: km, Kode_Rombel: kr, JP_per_Minggu: jp, Prioritas: 3, Catatan: 'Auto-alokasi Mapel' };
-            await apiPost({ action: 'upsert', sheet: 'TUGAS_MENGAJAR', keyField: 'ID_Tugas', data: rec });
-            syncLocalUpsert('TUGAS_MENGAJAR', 'ID_Tugas', rec);
-          }
+          await apiPost({ action: 'upsertBatch', sheet: 'TUGAS_MENGAJAR', keyField: 'ID_Tugas', rows });
+          rows.forEach(rec => syncLocalUpsert('TUGAS_MENGAJAR', 'ID_Tugas', rec));
           state.ui.tugasRombels = [];
           render();
           notify('Pembagian tugas tersimpan.', 'ok');
@@ -1194,10 +1209,11 @@
 
       document.getElementById('btnResetTugas').onclick = async () => {
         if (!confirm('Reset semua pembagian tugas?')) return;
+        const keyValues = state.data.TUGAS_MENGAJAR.map(t => t.ID_Tugas);
         try {
           setLoading(true, 'Sedang mereset pembagian tugas...');
-          for (const t of state.data.TUGAS_MENGAJAR) {
-            await apiPost({ action: 'delete', sheet: 'TUGAS_MENGAJAR', keyField: 'ID_Tugas', keyValue: t.ID_Tugas });
+          if (keyValues.length) {
+            await apiPost({ action: 'deleteBatch', sheet: 'TUGAS_MENGAJAR', keyField: 'ID_Tugas', keyValues });
           }
           state.data.TUGAS_MENGAJAR = [];
           render();
