@@ -1963,8 +1963,17 @@
           <div class="modal-actions" style="justify-content:flex-start">
             <button class="btn success" id="btnSaveSettings">Simpan Pengaturan</button>
           </div>
+          <div id="pwaInstallBox" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+            <div style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:4px">Akses Cepat Aplikasi</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">
+              Install agar tidak perlu repot mencari atau mengetik ulang link setiap hari.
+            </div>
+            <button class="btn secondary" type="button" id="btnInstallApp">Install Aplikasi GC</button>
+          </div>
         </div>
       `;
+
+      syncInstallButtonVisibility();
 
       document.getElementById('btnSaveSettings').addEventListener('click', async () => {
         const namaSekolah = document.getElementById('cfgNamaSekolah').value.trim() || 'MTs & MA El-Syarief';
@@ -2114,6 +2123,57 @@
       });
     }
 
+    let deferredInstallPrompt = null;
+    const pwaInstallBox = document.getElementById('pwaInstallBox');
+    const btnInstallApp = document.getElementById('btnInstallApp');
+
+    function isAppInstalled() {
+      const standaloneDisplay = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+      const iosStandalone = window.navigator.standalone === true;
+      const markedInstalled = (() => {
+        try { return localStorage.getItem('gridclass_v5_installed') === '1'; } catch (_) { return false; }
+      })();
+      return Boolean(standaloneDisplay || iosStandalone || markedInstalled);
+    }
+
+    function syncInstallButtonVisibility() {
+      const box = document.getElementById('pwaInstallBox');
+      if (!box) return;
+      if (isAppInstalled()) {
+        box.style.display = 'none';
+        return;
+      }
+      box.style.display = deferredInstallPrompt ? 'block' : 'none';
+    }
+
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      syncInstallButtonVisibility();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      try { localStorage.setItem('gridclass_v5_installed', '1'); } catch (_) {}
+      syncInstallButtonVisibility();
+      notify('GridClass berhasil diinstal.', 'ok');
+    });
+
+    document.addEventListener('click', async e => {
+      const target = e.target && e.target.closest ? e.target.closest('#btnInstallApp') : null;
+      if (!target) return;
+      if (!deferredInstallPrompt) {
+        notify('Gunakan menu browser (Install / Add to Home Screen) jika prompt belum muncul.', 'warn');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (choice && choice.outcome === 'accepted') {
+        try { localStorage.setItem('gridclass_v5_installed', '1'); } catch (_) {}
+      }
+      syncInstallButtonVisibility();
+    });
     updateBranding();
     if (isAuthenticated()) {
       document.getElementById('authGate').classList.add('hidden');
