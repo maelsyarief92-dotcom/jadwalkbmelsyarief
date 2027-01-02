@@ -2325,21 +2325,12 @@
         pwaInstallHint.style.display = 'none';
         return;
       }
+      btnInstallPwa.style.display = 'inline-flex';
       if (deferredInstallPrompt) {
-        btnInstallPwa.style.display = 'inline-flex';
         pwaInstallHint.style.display = 'none';
-        return;
-      }
-      const ua = navigator.userAgent || '';
-      const isIos = /iphone|ipad|ipod/i.test(ua);
-      const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
-      if (isIos && isSafari) {
-        btnInstallPwa.style.display = 'none';
-        pwaInstallHint.style.display = 'block';
-        pwaInstallHint.textContent = 'Di iPhone/Safari: ketuk tombol Share lalu pilih "Add to Home Screen".';
       } else {
-        btnInstallPwa.style.display = 'none';
-        pwaInstallHint.style.display = 'none';
+        pwaInstallHint.style.display = 'block';
+        pwaInstallHint.textContent = 'Jika popup tidak muncul, gunakan menu browser (⋮ / Share) → "Install app" atau "Add to Home Screen".';
       }
     }
 
@@ -2351,7 +2342,9 @@
 
     if (btnInstallPwa) {
       btnInstallPwa.addEventListener('click', async () => {
-        if (!deferredInstallPrompt) return;
+        if (!deferredInstallPrompt) {
+          return notify('Gunakan menu browser (⋮ / Share) lalu pilih Instal / Add to Home Screen.', 'warn');
+        }
         deferredInstallPrompt.prompt();
         const choice = await deferredInstallPrompt.userChoice;
         deferredInstallPrompt = null;
