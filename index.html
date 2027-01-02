@@ -3,26 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jadwal KBM Anti Bentrok — MTs &amp; MA El-Syarief</title>
+  <title>Jadwal KBM Anti Bentrok — MTs &amp; MA El-Syarief (V4)</title>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     :root {
-      --navy: #0f294a;
-      --navy-2: #183d6b;
-      --blue: #1d63b8;
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --text: #162233;
-      --muted: #5c6f87;
-      --border: #dce4ef;
-      --green: #15803d;
-      --green-bg: #dcfce7;
-      --red: #b91c1c;
-      --red-bg: #fee2e2;
-      --yellow: #a16207;
-      --yellow-bg: #fef9c3;
-      --hl-bg: #fef08a;
-      --hl-border: #ca8a04;
+      /* Tema Hijau Redup Sejuk (Proyek V4) */
+      --forest-dark: #0f261d;
+      --forest-2: #173a2d;
+      --forest-accent: #2d6a4f;
+      --forest-bright: #40916c;
+      --bg: #12261e;
+      --card: #1a352a;
+      --surface-soft: #204134;
+      --text: #eef6f1;
+      --gold: #f3d27a;
+      --muted: #b7d1c3;
+      --border: #2f5a47;
+      --green: #52b788;
+      --green-bg: rgba(82, 183, 136, .18);
+      --red: #f87171;
+      --red-bg: rgba(239, 68, 68, .22);
+      --yellow: #f3d27a;
+      --yellow-bg: rgba(243, 210, 122, .18);
+      --hl-bg: #f3d27a;
+      --hl-border: #d4a72c;
     }
     * { box-sizing: border-box; }
     body {
@@ -35,52 +39,59 @@
     }
     .sidebar {
       width: 256px;
-      background: var(--navy);
-      color: #fff;
+      background: var(--forest-dark);
+      color: var(--text);
       display: flex;
       flex-direction: column;
       position: fixed;
       inset: 0 auto 0 0;
       z-index: 40;
+      border-right: 1px solid var(--border);
       transition: transform .2s ease;
     }
-    .brand { padding: 18px 16px; border-bottom: 1px solid rgba(255,255,255,.12); }
-    .brand h1 { margin: 0; font-size: 15px; letter-spacing: .3px; }
-    .brand small { display: block; color: #b8cde8; margin-top: 4px; font-size: 12px; }
+    .brand { padding: 18px 16px; border-bottom: 1px solid rgba(183, 209, 195, .16); }
+    .brand h1 { margin: 0; font-size: 15px; letter-spacing: .3px; color: var(--gold); }
+    .brand small { display: block; color: var(--muted); margin-top: 4px; font-size: 12px; }
     .nav { padding: 10px; overflow-y: auto; flex: 1; }
     .nav button {
-      width: 100%; text-align: left; background: transparent; border: 0; color: #dbe7f5;
+      width: 100%; text-align: left; background: transparent; border: 0; color: var(--muted);
       padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 13.5px; margin-bottom: 2px;
     }
-    .nav button:hover { background: var(--navy-2); }
-    .nav button.active { background: var(--blue); color: #fff; font-weight: 600; }
+    .nav button:hover { background: var(--forest-2); color: var(--text); }
+    .nav button.active { background: var(--forest-accent); color: #ffffff; font-weight: 600; }
     .main { margin-left: 256px; flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .topbar {
-      background: #fff; border-bottom: 1px solid var(--border); padding: 12px 20px;
+      background: var(--forest-dark); border-bottom: 1px solid var(--border); padding: 12px 20px;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       position: sticky; top: 0; z-index: 20;
     }
     .topbar-left { display: flex; align-items: center; gap: 10px; }
-    .menu-btn { display: none; background: var(--navy); color: #fff; border: 0; border-radius: 6px; padding: 8px 10px; cursor: pointer; }
+    .topbar-left strong { color: var(--gold); }
+    .menu-btn { display: none; background: var(--forest-accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 10px; cursor: pointer; }
     .content { padding: 20px; max-width: 1500px; width: 100%; margin: 0 auto; }
     .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
     .stat-label { font-size: 12px; color: var(--muted); }
-    .stat-val { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--navy); }
+    .stat-val { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--gold); }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-    input, select, textarea { border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 13px; background: #fff; color: var(--text); }
+    input, select, textarea {
+      border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px;
+      font-size: 13px; background: var(--forest-dark); color: var(--text);
+    }
+    input::placeholder, textarea::placeholder { color: #8fb09f; }
     .field-group { display: flex; flex-direction: column; gap: 4px; }
-    .field-group label { font-size: 12px; font-weight: 600; color: var(--navy); }
-    button.btn { background: var(--blue); color: #fff; border: 0; border-radius: 7px; padding: 8px 14px; font-size: 13px; cursor: pointer; font-weight: 500; }
-    button.btn.secondary { background: #e8eef6; color: var(--navy); }
-    button.btn.success { background: var(--green); }
-    button.btn.danger { background: var(--red); }
+    .field-group label { font-size: 12px; font-weight: 600; color: var(--gold); }
+    button.btn { background: var(--forest-accent); color: #ffffff; border: 0; border-radius: 7px; padding: 8px 14px; font-size: 13px; cursor: pointer; font-weight: 600; }
+    button.btn:hover { background: var(--forest-bright); }
+    button.btn.secondary { background: var(--surface-soft); color: var(--gold); border: 1px solid var(--border); }
+    button.btn.success { background: #2b7a57; color: #ffffff; }
+    button.btn.danger { background: #9b2c2c; color: #fff5f5; }
     button.btn.sm { padding: 5px 10px; font-size: 12px; }
     button.btn:disabled { opacity: .55; cursor: not-allowed; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: middle; }
-    th { background: #f0f5fc; color: var(--navy); font-weight: 600; }
+    th { background: var(--forest-dark); color: var(--gold); font-weight: 600; }
 
     /* Menu 4: Sticky Header + Sticky Kolom Nama Mapel + Corner z-index: 10 + Nowrap */
     .mapel-scroll-wrap {
@@ -88,14 +99,15 @@
       overflow: auto;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: #fff;
+      background: var(--card);
     }
     .mapel-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
     .mapel-table thead tr:first-child th {
       position: sticky;
       top: 0;
       z-index: 5;
-      background: #f0f5fc;
+      background: var(--forest-dark);
+      color: var(--gold);
     }
     .mapel-table thead tr:nth-child(2) th {
       position: sticky;
@@ -110,90 +122,129 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      background: #ffffff;
+      background: var(--card);
+      color: var(--text);
       z-index: 3;
       box-shadow: 2px 0 0 var(--border);
     }
     .mapel-table thead .col-nama-mapel {
       z-index: 6;
-      background: #f0f5fc;
+      background: var(--forest-dark);
     }
     .mapel-table thead tr:first-child th.col-nama-mapel.corner-lock {
       z-index: 10;
-      background: #e3edf9;
+      background: var(--forest-2);
+      color: var(--gold);
     }
 
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
-    .badge.ok { background: var(--green-bg); color: var(--green); }
-    .badge.err { background: var(--red-bg); color: var(--red); }
-    .badge.warn { background: var(--yellow-bg); color: var(--yellow); }
+    .badge.ok { background: var(--green-bg); color: #95d5b2; border: 1px solid rgba(82, 183, 136, .45); }
+    .badge.err { background: var(--red-bg); color: #fecaca; border: 1px solid rgba(248, 113, 113, .45); }
+    .badge.warn { background: var(--yellow-bg); color: var(--gold); border: 1px solid rgba(243, 210, 122, .45); }
+
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 41, 74, .55);
+      position: fixed; inset: 0; background: rgba(7, 19, 14, .72);
       display: none; align-items: center; justify-content: center; z-index: 80; padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
-    .modal-box { background: #fff; border-radius: 12px; width: 100%; max-width: 520px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+    .modal-box {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; width: 100%; max-width: 520px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,.45);
+    }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
-    /* Proyek V3: Loading Spinner di Tengah Layar */
+    /* Overlay Loading Spinner Tengah Layar */
     .loading-overlay {
-      position: fixed; inset: 0; background: rgba(15, 41, 74, .42);
+      position: fixed; inset: 0; background: rgba(7, 19, 14, .65);
       backdrop-filter: blur(2px);
       display: none; align-items: center; justify-content: center; z-index: 110; padding: 16px;
     }
     .loading-overlay.open { display: flex; }
     .loading-card {
-      background: #fff; color: var(--navy); border: 1px solid var(--border);
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
       border-radius: 14px; padding: 22px 28px; min-width: 220px;
       display: flex; flex-direction: column; align-items: center; gap: 12px;
-      box-shadow: 0 18px 45px rgba(15, 41, 74, .28);
+      box-shadow: 0 18px 45px rgba(0,0,0,.45);
     }
     .spinner {
-      width: 40px; height: 40px; border: 4px solid #dce6f3;
-      border-top-color: var(--blue); border-radius: 50%;
+      width: 40px; height: 40px; border: 4px solid var(--surface-soft);
+      border-top-color: var(--gold); border-radius: 50%;
       animation: spin .8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .loading-text { font-size: 13.5px; font-weight: 600; text-align: center; }
+    .loading-text { font-size: 13.5px; font-weight: 600; text-align: center; color: var(--gold); }
 
-    /* Proyek V3: Toast / Notifikasi Sukses & Peringatan di Tengah Layar */
+    /* Notifikasi Tengah Layar */
     .toast {
       position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-      background: var(--navy); color: #fff;
+      background: var(--forest-dark); color: var(--gold);
       padding: 16px 24px; border-radius: 12px; max-width: 420px; width: calc(100% - 32px);
-      text-align: center; box-shadow: 0 18px 48px rgba(0,0,0,.28);
+      text-align: center; box-shadow: 0 18px 48px rgba(0,0,0,.55);
       z-index: 120; font-size: 14px; font-weight: 600; display: none;
-      border: 2px solid rgba(255,255,255,.18);
+      border: 2px solid var(--border);
     }
-    .toast.err { background: var(--red); }
-    .toast.ok { background: var(--green); }
-    .toast.warn { background: #b45309; }
+    .toast.err { background: #7f1d1d; color: #ffffff; border-color: #f87171; }
+    .toast.ok { background: #1b4332; color: #d8f3dc; border-color: #52b788; }
+    .toast.warn { background: #4a3510; color: var(--gold); border-color: var(--gold); }
 
     .empty { text-align: center; padding: 24px; color: var(--muted); }
-    .alloc-mts { background: #e0f2fe; }
-    .alloc-ma { background: #fee2e2; }
-    .alloc-jml { background: #dcfce7; font-weight: 700; text-align: center; }
-    .alloc-select { padding: 3px 4px; font-size: 11.5px; min-width: 56px; }
-    .step-box { border: 1px solid var(--border); border-radius: 9px; padding: 12px; margin-bottom: 12px; background: #fafcff; }
-    .step-title { font-size: 12.5px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+    .alloc-mts { background: rgba(45, 106, 79, .26); }
+    .alloc-ma { background: rgba(120, 68, 36, .28); }
+    .alloc-jml { background: rgba(82, 183, 136, .22); color: var(--gold); font-weight: 700; text-align: center; }
+    .alloc-input {
+      padding: 3px 6px;
+      font-size: 11.5px;
+      width: 64px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      background: var(--forest-dark);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+
+    .step-box { border: 1px solid var(--border); border-radius: 9px; padding: 12px; margin-bottom: 12px; background: var(--surface-soft); }
+    .step-title { font-size: 12.5px; font-weight: 700; color: var(--gold); margin-bottom: 8px; }
     .level-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
     .class-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-    .class-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: #fff; border-radius: 7px; padding: 6px 10px; font-size: 12.5px; cursor: pointer; }
-    .class-chip.taken { background: #fef9c3; border-color: #eab308; color: #713f12; cursor: not-allowed; opacity: .92; }
-    .class-chip small.taken-note { display: block; font-size: 10.5px; color: #92400e; font-weight: 600; }
+    .class-chip {
+      display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border);
+      background: var(--forest-dark); color: var(--text); border-radius: 7px; padding: 6px 10px; font-size: 12.5px; cursor: pointer;
+    }
+    .class-chip.taken {
+      background: rgba(243, 210, 122, .14); border-color: var(--gold); color: var(--gold);
+      cursor: not-allowed; opacity: .92;
+    }
+    .class-chip.zero-jp {
+      background: rgba(15, 38, 29, .55); border-color: #3b5e4e; color: #87a697;
+      cursor: not-allowed; opacity: .75;
+    }
+    .class-chip small.taken-note { display: block; font-size: 10.5px; color: var(--gold); font-weight: 600; }
+    .class-chip small.zero-note { display: block; font-size: 10.5px; color: #9ab5a8; font-weight: 600; }
+
     .accordion-item { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
-    .accordion-head { width: 100%; background: #f8fbff; border: 0; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; color: var(--navy); }
-    .accordion-body { display: none; padding: 12px 14px; background: #fff; border-top: 1px solid var(--border); }
+    .accordion-head {
+      width: 100%; background: var(--surface-soft); border: 0; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+      font-weight: 600; color: var(--text);
+    }
+    .accordion-body { display: none; padding: 12px 14px; background: var(--card); border-top: 1px solid var(--border); }
     .accordion-item.open .accordion-body { display: block; }
-    .hl-guru { background: var(--hl-bg) !important; outline: 2px solid var(--hl-border); font-weight: 700; color: #713f12; }
-    .jadwal-sheet { background: #fff; padding: 14px; border: 1px solid #cbd5e1; }
-    .jadwal-kop { text-align: center; border-bottom: 2px solid var(--navy); padding-bottom: 8px; margin-bottom: 10px; }
-    .jadwal-kop h2 { margin: 0; font-size: 16px; color: var(--navy); }
+
+    .hl-guru { background: var(--hl-bg) !important; outline: 2px solid var(--hl-border); font-weight: 700; color: #12261e !important; }
+
+    /* Area Tampilan / Cetak Jadwal (Menu 9) tetap terang & tajam untuk JPG/Excel */
+    .jadwal-sheet { background: #ffffff; color: #162233; padding: 14px; border: 1px solid var(--border); border-radius: 8px; }
+    .jadwal-sheet th { background: #e8f1ec; color: #0f261d; border-color: #cbd5e1; }
+    .jadwal-sheet td { border-color: #cbd5e1; }
+    .jadwal-kop { text-align: center; border-bottom: 2px solid #1b4332; padding-bottom: 8px; margin-bottom: 10px; }
+    .jadwal-kop h2 { margin: 0; font-size: 16px; color: #0f261d; }
     .jadwal-layout-kelas { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; align-items: start; }
     .jadwal-layout-all { display: grid; grid-template-columns: 1.85fr .85fr; gap: 12px; align-items: start; }
     .vert-hari { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; text-align: center; letter-spacing: 2px; }
-    .row-upacara td { background: #dcfce7; font-weight: 700; text-align: center; }
-    .row-istirahat td { background: #fef9c3; font-weight: 700; text-align: center; }
+    .row-upacara td { background: #dcfce7; color: #14532d; font-weight: 700; text-align: center; }
+    .row-istirahat td { background: #fef9c3; color: #713f12; font-weight: 700; text-align: center; }
+
     @media (max-width: 1000px) {
       .jadwal-layout-kelas, .jadwal-layout-all { grid-template-columns: 1fr; }
     }
@@ -209,7 +260,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <h1>JADWAL KBM ANTI BENTROK</h1>
-      <small>MTs &amp; MA El-Syarief</small>
+      <small>MTs &amp; MA El-Syarief · V4</small>
     </div>
     <nav class="nav" id="navMenu"></nav>
   </aside>
@@ -234,7 +285,7 @@
   <!-- Modal Preview Bersama -->
   <div class="modal-backdrop" id="previewModal">
     <div class="modal-box">
-      <h3 id="modalTitle" style="margin-top:0">Preview</h3>
+      <h3 id="modalTitle" style="margin-top:0;color:var(--gold)">Preview</h3>
       <div id="modalBody"></div>
       <div class="modal-actions">
         <button class="btn secondary" type="button" id="modalCancel">Batal</button>
@@ -243,7 +294,7 @@
     </div>
   </div>
 
-  <!-- Proyek V3: Overlay Loading Spinner Tengah Layar -->
+  <!-- Overlay Loading Spinner Tengah Layar -->
   <div class="loading-overlay" id="loadingOverlay" aria-live="polite">
     <div class="loading-card">
       <div class="spinner"></div>
@@ -251,7 +302,7 @@
     </div>
   </div>
 
-  <!-- Proyek V3: Notifikasi Tengah Layar -->
+  <!-- Notifikasi Tengah Layar -->
   <div class="toast" id="toast" role="alert"></div>
 
   <script>
@@ -405,6 +456,7 @@
       if (!json.ok) throw new Error(json.error || 'Operasi API gagal.');
       return json.data;
     }
+
     function nextCode(prefix, rows, field, pad = 3) {
       let maxNum = 0;
       rows.forEach(r => {
@@ -419,7 +471,7 @@
         a => String(a.Kode_Mapel).trim() === String(kodeMapel).trim() &&
              String(a.Kode_Rombel).trim() === String(kodeRombel).trim()
       );
-      if (!row || row.Alokasi_JP === '' || row.Alokasi_JP === undefined) return '';
+      if (!row || row.Alokasi_JP === '' || row.Alokasi_JP === undefined) return '0';
       return String(row.Alokasi_JP);
     }
 
@@ -523,7 +575,7 @@
           <div class="card"><div class="stat-label">Konflik / Bentrok</div><div class="stat-val" style="color:${conflicts ? 'var(--red)' : 'var(--green)'}">${conflicts}</div></div>
         </div>
         <div class="card">
-          <h3 style="margin-top:0">Ringkasan Validasi Awal</h3>
+          <h3 style="margin-top:0;color:var(--gold)">Ringkasan Validasi Awal</h3>
           ${state.data.VALIDASI.length === 0
             ? '<div class="empty"><span class="badge ok">VALID</span> Tidak ada temuan masalah pada validasi terakhir.</div>'
             : `<div class="table-wrap"><table><thead><tr><th>Jenis</th><th>Jenjang</th><th>Hari</th><th>Guru</th><th>Rombel</th><th>Keterangan</th></tr></thead><tbody>
@@ -682,7 +734,7 @@
       bindListEvents('ROMBEL', 'Kode_Rombel');
     }
 
-    // 4. DATA MAPEL
+    // 4. DATA MAPEL (V4: input angka 0-6 berspinner, default 0, batch save)
     function renderMapel(el) {
       const q = state.ui.search.toLowerCase();
       const filtered = state.data.MAPEL.filter(m =>
@@ -691,6 +743,14 @@
       const mtsRombels = state.data.ROMBEL.filter(r => r.Jenjang === 'MTs');
       const maRombels = state.data.ROMBEL.filter(r => r.Jenjang === 'MA');
       const allRombels = mtsRombels.concat(maRombels);
+
+      const sanitizeAllocVal = (raw) => {
+        const s = String(raw ?? '').trim();
+        if (s === '' || s === '-') return '0';
+        const n = Number(s);
+        if (isNaN(n)) return '0';
+        return String(Math.max(0, Math.min(6, Math.trunc(n))));
+      };
 
       const openMapelModal = (row = null) => {
         const kode = row ? row.Kode_Mapel : nextCode('MP', state.data.MAPEL, 'Kode_Mapel', 3);
@@ -719,13 +779,6 @@
           }
         });
       };
-
-      const optsHtml = (val) => ['','-pilih-','0','1','2','3','4','5','6'].map(o => {
-        const label = o === '' ? '-pilih-' : (o === '-pilih-' ? '-pilih-' : o);
-        const realVal = o === '-pilih-' ? '' : o;
-        const selected = String(val) === realVal ? 'selected' : '';
-        return `<option value="${realVal}" ${selected}>${label}</option>`;
-      }).join('');
 
       el.innerHTML = `
         <div class="card">
@@ -756,11 +809,10 @@
                 ${filtered.length ? filtered.map((m, idx) => {
                   let total = 0;
                   const cells = allRombels.map(r => {
-                    const v = getAllocationValue(m.Kode_Mapel, r.Kode_Rombel);
-                    const num = Number(v);
-                    if (v !== '' && !isNaN(num)) total += num;
+                    const v = sanitizeAllocVal(getAllocationValue(m.Kode_Mapel, r.Kode_Rombel));
+                    total += Number(v);
                     const cls = r.Jenjang === 'MA' ? 'alloc-ma' : 'alloc-mts';
-                    return `<td class="${cls}"><select class="alloc-select" data-mapel="${m.Kode_Mapel}" data-rombel="${r.Kode_Rombel}">${optsHtml(v)}</select></td>`;
+                    return `<td class="${cls}"><input type="number" class="alloc-input" min="0" max="6" step="1" value="${v}" data-mapel="${m.Kode_Mapel}" data-rombel="${r.Kode_Rombel}" /></td>`;
                   }).join('');
                   return `<tr>
                     <td class="col-nama-mapel" title="${m.Nama_Mapel}"><strong>${m.Nama_Mapel}</strong></td>
@@ -782,26 +834,33 @@
       const recalcAllJml = () => {
         filtered.forEach(m => {
           let sum = 0;
-          document.querySelectorAll(`.alloc-select[data-mapel="${m.Kode_Mapel}"]`).forEach(sel => {
-            if (sel.value !== '') sum += Number(sel.value || 0);
+          document.querySelectorAll(`.alloc-input[data-mapel="${m.Kode_Mapel}"]`).forEach(inp => {
+            sum += Number(sanitizeAllocVal(inp.value));
           });
           const elJml = document.getElementById('jml-' + m.Kode_Mapel);
           if (elJml) elJml.textContent = sum;
         });
       };
 
-      document.querySelectorAll('.alloc-select').forEach(sel => sel.addEventListener('change', recalcAllJml));
+      document.querySelectorAll('.alloc-input').forEach(inp => {
+        inp.addEventListener('input', recalcAllJml);
+        inp.addEventListener('change', () => {
+          inp.value = sanitizeAllocVal(inp.value);
+          recalcAllJml();
+        });
+      });
+
       document.getElementById('btnAddMapel').onclick = () => openMapelModal(null);
       document.querySelectorAll('.btn-edit-mapel').forEach(btn => {
         btn.onclick = () => openMapelModal(filtered[Number(btn.dataset.idx)]);
       });
       document.getElementById('btnSaveAlokasi').onclick = async () => {
         const grouped = {};
-        document.querySelectorAll('.alloc-select').forEach(sel => {
-          const km = sel.dataset.mapel;
-          const kr = sel.dataset.rombel;
+        document.querySelectorAll('.alloc-input').forEach(inp => {
+          const km = inp.dataset.mapel;
+          const kr = inp.dataset.rombel;
           if (!grouped[km]) grouped[km] = {};
-          grouped[km][kr] = sel.value;
+          grouped[km][kr] = sanitizeAllocVal(inp.value);
         });
         const items = Object.keys(grouped).map(km => ({ kodeMapel: km, allocations: grouped[km] }));
         if (!items.length) return notify('Tidak ada alokasi untuk disimpan.', 'warn');
@@ -813,9 +872,9 @@
           items.forEach(it => {
             const km = String(it.kodeMapel).trim();
             Object.keys(it.allocations || {}).forEach(kr => {
-              const val = String(it.allocations[kr] ?? '').trim();
-              if (val !== '' && val !== '-') {
-                state.data.ALOKASI_MAPEL.push({ Kode_Mapel: km, Kode_Rombel: kr, Alokasi_JP: Number(val) });
+              const numVal = Number(sanitizeAllocVal(it.allocations[kr]));
+              if (numVal > 0) {
+                state.data.ALOKASI_MAPEL.push({ Kode_Mapel: km, Kode_Rombel: kr, Alokasi_JP: numVal });
               }
             });
           });
@@ -967,7 +1026,7 @@
       };
     }
 
-    // 6. PEMBAGIAN TUGAS (V3: perbaikan dropdown guru, tombol toggle per jenjang MTs & MA, blokir & peringatan)
+    // 6. PEMBAGIAN TUGAS (V4: kunci 0 JP + kunci tugas sudah ada baik guru lain maupun guru yang sama)
     function renderTugas(el) {
       const levels = [
         { key: 'MTs', title: 'TINGKAT MTs', label: 'MTs' },
@@ -986,17 +1045,30 @@
       const selectedMapel = String(state.ui.tugasMapel || '').trim();
 
       const takenByOther = {};
+      const takenBySelf = {};
       if (selectedMapel) {
         state.data.TUGAS_MENGAJAR.forEach(t => {
-          if (String(t.Kode_Mapel).trim() === selectedMapel && String(t.Kode_Guru).trim() !== selectedGuru) {
-            takenByOther[String(t.Kode_Rombel).trim()] = guruMap[String(t.Kode_Guru).trim()] || t.Kode_Guru;
+          if (String(t.Kode_Mapel).trim() !== selectedMapel) return;
+          const kr = String(t.Kode_Rombel).trim();
+          const kg = String(t.Kode_Guru).trim();
+          if (selectedGuru && kg === selectedGuru) {
+            takenBySelf[kr] = true;
+          } else if (kg !== selectedGuru) {
+            takenByOther[kr] = guruMap[kg] || kg;
           }
         });
       }
 
-      state.ui.tugasRombels = state.ui.tugasRombels.filter(kr => !takenByOther[String(kr).trim()]);
+      const isRombelBlocked = (kr) => {
+        const jp = Number(getAllocationValue(selectedMapel, kr) || 0);
+        return !selectedMapel || jp <= 0 || !!takenByOther[kr] || !!takenBySelf[kr];
+      };
+
+      state.ui.tugasRombels = state.ui.tugasRombels.filter(kr => !isRombelBlocked(String(kr).trim()));
       const selectedSet = new Set(state.ui.tugasRombels.map(kr => String(kr).trim()));
-      const availableRombels = state.data.ROMBEL.filter(r => !takenByOther[String(r.Kode_Rombel).trim()]).map(r => String(r.Kode_Rombel).trim());
+      const availableRombels = state.data.ROMBEL
+        .map(r => String(r.Kode_Rombel).trim())
+        .filter(kr => !isRombelBlocked(kr));
       const hasAnySelected = selectedSet.size > 0;
 
       const tugasByGuru = {};
@@ -1016,13 +1088,13 @@
 
       const levelSectionsHtml = levels.map(lvl => {
         const list = groupedByLevel[lvl.key] || [];
-        const availIds = list.filter(r => !takenByOther[String(r.Kode_Rombel).trim()]).map(r => String(r.Kode_Rombel).trim());
+        const availIds = list.map(r => String(r.Kode_Rombel).trim()).filter(kr => !isRombelBlocked(kr));
         const selectedInLevel = availIds.filter(id => selectedSet.has(id));
         const allLevelSelected = availIds.length > 0 && selectedInLevel.length === availIds.length;
         return `
           <div style="margin-bottom:12px">
             <div class="level-head">
-              <div style="font-size:11.5px;font-weight:700;color:var(--muted)">${lvl.title}</div>
+              <div style="font-size:11.5px;font-weight:700;color:var(--gold)">${lvl.title}</div>
               <button type="button" class="btn sm ${allLevelSelected ? 'danger' : ''}" data-toggle-level="${lvl.key}">
                 ${allLevelSelected ? `Kosongkan Semua ${lvl.label}` : `Pilih Semua ${lvl.label}`}
               </button>
@@ -1030,13 +1102,28 @@
             <div class="class-grid">
               ${list.length ? list.map(r => {
                 const kr = String(r.Kode_Rombel).trim();
+                const jp = Number(getAllocationValue(selectedMapel, kr) || 0);
                 const holder = takenByOther[kr];
-                const jp = getAllocationValue(selectedMapel, kr) || 0;
+                const isSelf = !!takenBySelf[kr];
+                const isZero = !selectedMapel || jp <= 0;
                 const checked = selectedSet.has(kr) ? 'checked' : '';
+
                 if (holder) {
-                  return `<label class="class-chip taken" data-holder="${holder}" data-kelas="${r.Nama_Rombel}" title="Sudah diampu oleh ${holder}">
-                    <input type="checkbox" class="t-rombel-locked" disabled />
+                  return `<label class="class-chip taken" data-reason="other" data-holder="${holder}" data-kelas="${r.Nama_Rombel}" title="Sudah diampu oleh ${holder}">
+                    <input type="checkbox" disabled />
                     <span>${r.Nama_Rombel} <small style="color:var(--muted)">(${jp} JP)</small><small class="taken-note">Diampu: ${holder}</small></span>
+                  </label>`;
+                }
+                if (isSelf) {
+                  return `<label class="class-chip taken" data-reason="self" data-kelas="${r.Nama_Rombel}" title="Sudah diampu oleh guru ini">
+                    <input type="checkbox" disabled />
+                    <span>${r.Nama_Rombel} <small style="color:var(--muted)">(${jp} JP)</small><small class="taken-note">&#10003; Sudah diampu</small></span>
+                  </label>`;
+                }
+                if (isZero) {
+                  return `<label class="class-chip zero-jp" data-reason="zero" data-kelas="${r.Nama_Rombel}" title="Alokasi 0 JP">
+                    <input type="checkbox" disabled />
+                    <span>${r.Nama_Rombel} <small>(0 JP)</small><small class="zero-note">0 JP (Terkunci)</small></span>
                   </label>`;
                 }
                 return `<label class="class-chip"><input type="checkbox" class="t-rombel" value="${kr}" ${checked} /> ${r.Nama_Rombel} <small style="color:var(--muted)">(${jp} JP)</small></label>`;
@@ -1048,7 +1135,7 @@
 
       el.innerHTML = `
         <div class="card">
-          <h3 style="margin-top:0">Pembagian Tugas Guru</h3>
+          <h3 style="margin-top:0;color:var(--gold)">Pembagian Tugas Guru</h3>
           <div class="step-box">
             <div class="step-title">1. PILIH GURU</div>
             <select id="tGuru" style="width:100%">
@@ -1082,7 +1169,7 @@
 
         <div class="card">
           <div class="toolbar" style="justify-content:space-between">
-            <h3 style="margin:0">Daftar Penugasan Aktif <span class="badge ok">${state.data.TUGAS_MENGAJAR.length}</span></h3>
+            <h3 style="margin:0;color:var(--gold)">Daftar Penugasan Aktif <span class="badge ok">${state.data.TUGAS_MENGAJAR.length}</span></h3>
             <button type="button" class="btn danger sm" id="btnResetTugas">Reset Semua Pembagian Tugas</button>
           </div>
           <input id="tugasSearch" placeholder="Cari nama guru, mapel, atau kelas..." value="${state.ui.tugasSearch}" style="width:100%;margin-bottom:12px" />
@@ -1123,10 +1210,19 @@
         render();
       });
 
-      document.querySelectorAll('.class-chip.taken').forEach(chip => {
+      document.querySelectorAll('.class-chip.taken, .class-chip.zero-jp').forEach(chip => {
         chip.addEventListener('click', e => {
           e.preventDefault();
-          notify(`Mapel ini di kelas ${chip.dataset.kelas} sudah diampu oleh ${chip.dataset.holder}.`, 'warn');
+          const reason = chip.dataset.reason;
+          const kelas = chip.dataset.kelas;
+          const namaMapel = mapelMap[selectedMapel] || selectedMapel;
+          if (reason === 'other') {
+            notify(`Mapel ini di kelas ${kelas} sudah diampu oleh ${chip.dataset.holder}.`, 'warn');
+          } else if (reason === 'self') {
+            notify(`Guru yang dipilih sudah ditugaskan mengajar ${namaMapel} di kelas ${kelas}. Hapus lewat Daftar Penugasan Aktif.`, 'warn');
+          } else {
+            notify(`Alokasi kelas ${kelas} masih 0 JP, tidak bisa dipilih.`, 'warn');
+          }
         });
       });
 
@@ -1146,8 +1242,8 @@
         btn.onclick = () => {
           const lvl = btn.dataset.toggleLevel;
           const availIds = (groupedByLevel[lvl] || [])
-            .filter(r => !takenByOther[String(r.Kode_Rombel).trim()])
-            .map(r => String(r.Kode_Rombel).trim());
+            .map(r => String(r.Kode_Rombel).trim())
+            .filter(kr => !isRombelBlocked(kr));
           const s = new Set(state.ui.tugasRombels.map(x => String(x).trim()));
           const allSelected = availIds.length > 0 && availIds.every(id => s.has(id));
           if (allSelected) {
@@ -1170,12 +1266,11 @@
       document.getElementById('btnSimpanTugas').onclick = async () => {
         const kg = String(state.ui.tugasGuru || '').trim();
         const km = String(state.ui.tugasMapel || '').trim();
-        const krs = state.ui.tugasRombels.map(x => String(x).trim()).filter(kr => !takenByOther[kr]);
-        if (!kg || !km || !krs.length) return notify('Pilih guru, mapel, dan minimal 1 kelas yang tersedia.', 'err');
+        const krs = state.ui.tugasRombels.map(x => String(x).trim()).filter(kr => !isRombelBlocked(kr));
+        if (!kg || !km || !krs.length) return notify('Pilih guru, mapel, dan minimal 1 kelas yang tersedia (JP > 0).', 'err');
         const rows = krs.map(kr => {
           const jp = Number(getAllocationValue(km, kr) || 2);
-          const existing = state.data.TUGAS_MENGAJAR.find(t => String(t.Kode_Guru).trim() === kg && String(t.Kode_Mapel).trim() === km && String(t.Kode_Rombel).trim() === kr);
-          const idTugas = existing ? existing.ID_Tugas : `TGS-${kg}-${km}-${kr}`.replace(/[^A-Z0-9-]/gi, '');
+          const idTugas = `TGS-${kg}-${km}-${kr}`.replace(/[^A-Z0-9-]/gi, '');
           return { ID_Tugas: idTugas, Kode_Guru: kg, Kode_Mapel: km, Kode_Rombel: kr, JP_per_Minggu: jp, Prioritas: 3, Catatan: 'Auto-alokasi Mapel' };
         });
         try {
@@ -1288,7 +1383,7 @@
 
       el.innerHTML = `
         <div class="card">
-          <h3 style="margin-top:0">Permintaan Guru (Boleh Banyak Rentang Terpisah per Hari)</h3>
+          <h3 style="margin-top:0;color:var(--gold)">Permintaan Guru (Boleh Banyak Rentang Terpisah per Hari)</h3>
           <form id="formReq" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px">
             <div class="field-group"><label>Nomor Request</label><input name="ID_Permintaan" value="${idAuto}" required /></div>
             <div class="field-group"><label>Nama Guru</label><select name="Kode_Guru" id="reqGuru">${state.data.GURU.map(g => `<option value="${g.Kode_Guru}">${g.Kode_Guru} - ${g.Nama_Guru}</option>`).join('')}</select></div>
@@ -1356,7 +1451,7 @@
       const gen = state.lastGenerate;
       el.innerHTML = `
         <div class="card">
-          <h3 style="margin-top:0">Generate Jadwal Otomatis (Deterministik MRV + Backtracking)</h3>
+          <h3 style="margin-top:0;color:var(--gold)">Generate Jadwal Otomatis (Deterministik MRV + Backtracking)</h3>
           <div class="toolbar">
             <label><input type="checkbox" id="keepLocked" checked /> Pertahankan jadwal TERKUNCI</label>
             <button class="btn" id="btnGen">Generate Jadwal</button>
@@ -1469,8 +1564,8 @@
                   ${Object.values(legendMap).map(l => `<tr><td class="${hlClass(l.kode)}">${l.kode}</td><td>${l.mapel}</td><td>${l.guru}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Belum ada jadwal.</td></tr>'}
                 </tbody>
               </table>
-              <div class="card" style="margin-top:12px;text-align:center">
-                <div style="font-size:12px;color:var(--muted)">WALI KELAS ${rObj.Nama_Rombel}</div>
+              <div class="card" style="margin-top:12px;text-align:center;background:#f4f8f6;color:#162233;border-color:#cbd5e1">
+                <div style="font-size:12px;color:#475569">WALI KELAS ${rObj.Nama_Rombel}</div>
                 <strong style="font-size:14px">${rObj.Wali_Kelas || '-'}</strong>
               </div>
             </div>
