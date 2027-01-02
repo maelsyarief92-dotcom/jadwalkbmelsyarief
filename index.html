@@ -85,7 +85,14 @@
       flex-shrink: 0;
       box-shadow: 0 6px 18px rgba(0,0,0,.35);
     }
-
+    .gc-logo-img {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1px solid var(--gold);
+      flex-shrink: 0;
+    }
     .sidebar {
       width: 256px;
       background: var(--forest-dark);
@@ -340,7 +347,7 @@
   <div class="auth-gate" id="authGate">
     <form class="auth-card" id="loginForm">
       <div class="auth-brand">
-        <span class="gc-logo">GC</span>
+        <img src="icon192.jpg" alt="GridClass" class="gc-logo-img" onerror="this.style.display='none'" />
         <div>
           <div style="font-size:17px;font-weight:800;color:var(--gold)">GridClass</div>
           <small style="color:var(--muted)" id="loginSchoolLabel">MTs &amp; MA El-Syarief · V5</small>
@@ -370,7 +377,7 @@
     <header class="topbar">
       <div class="topbar-left">
         <button class="menu-btn" id="btnToggleMenu">&#9776;</button>
-        <span class="gc-logo" title="GridClass">GC</span>
+        <img src="icon192.jpg" alt="GridClass" class="gc-logo-img" title="GridClass" onerror="this.style.display='none'" />
         <div style="min-width:0">
           <div class="topbar-brand-title" id="topbarSchoolTitle">JADWAL KBM MTs &amp; MA EL-SYARIEF</div>
           <div class="topbar-brand-sub" id="topbarYearSub">Tahun Ajaran 2026/2027</div>
