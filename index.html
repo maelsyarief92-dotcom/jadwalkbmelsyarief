@@ -1580,6 +1580,59 @@
     }
 
     /* ================= MENU 7: PERMINTAAN GURU ================= */
+    function evaluateRequestAvailability(rec, ignoreId = '') {
+    const guru = String(rec.Kode_Guru || '').trim();
+    const hari = String(rec.Hari || '').trim();
+    const jenjang = String(rec.Jenjang || 'SEMUA').trim();
+    const startK = Number(rec.Jam_Mulai_Ke);
+    const endK = Number(rec.Jam_Selesai_Ke);
+
+    if (!guru || !hari || Number.isNaN(startK) || Number.isNaN(endK) || startK < 0 || endK < startK) {
+      return { ok: false, cls: 'err', label: 'Rentang JP tidak valid', reason: 'Jam Mulai harus <= Jam Selesai.' };
+    }
+
+    const sameLevel = (jA, jB) => {
+      const a = String(jA || 'SEMUA').trim();
+      const b = String(jB || 'SEMUA').trim();
+      return a === 'SEMUA' || b === 'SEMUA' || a === b;
+    };
+
+    const overlapReq = (state.data.PERMINTAAN || []).find(p => {
+      if (ignoreId && String(p.ID_Permintaan).trim() === String(ignoreId).trim()) return false;
+      if (String(p.Kode_Guru).trim() !== guru || String(p.Hari).trim() !== hari) return false;
+      if (!sameLevel(p.Jenjang, jenjang)) return false;
+      const sA = Number(p.Jam_Mulai_Ke);
+      const eA = Number(p.Jam_Selesai_Ke);
+      return Math.max(sA, startK) <= Math.min(eA, endK);
+    });
+
+    if (overlapReq) {
+      return {
+        ok: false,
+        cls: 'warn',
+        label: 'Penuh / Bertumpuk',
+        reason: `Ditolak: bentrok dengan ${overlapReq.ID_Permintaan} (${overlapReq.Jenis_Permintaan} JP ${overlapReq.Jam_Mulai_Ke}-${overlapReq.Jam_Selesai_Ke}).`
+      };
+    }
+
+    const usedJadwal = (state.data.JADWAL || []).find(j => {
+      if (String(j.Kode_Guru).trim() !== guru || String(j.Hari).trim() !== hari) return false;
+      if (j.Jenjang && jenjang !== 'SEMUA' && String(j.Jenjang).trim() !== jenjang) return false;
+      const jk = Number(j.Jam_Ke);
+      return jk >= startK && jk <= endK;
+    });
+
+    if (usedJadwal) {
+      return {
+        ok: false,
+        cls: 'err',
+        label: 'Penuh / Terpakai',
+        reason: `Ditolak: guru sudah terjadwal di ${hari} JP ${usedJadwal.Jam_Ke} (${usedJadwal.Kode_Rombel}).`
+      };
+    }
+
+    return { ok: true, cls: 'ok', label: 'Tersedia', reason: 'Slot tersedia untuk disimpan.' };
+  }
     function renderPermintaan(el) {
       const nextReq = nextCode('REQ-', state.data.PERMINTAAN, 'ID_Permintaan', 3);
       const guruOpts = state.data.GURU.map(g =>
@@ -1607,8 +1660,11 @@
             <div class="field-group"><label>Catatan</label><input id="reqCatatan" placeholder="mis. JP 1-2, 4-5" /></div>
             <div class="field-group" style="align-self:flex-end"><button class="btn success" id="btnSaveReq">Simpan Permintaan</button></div>
           </div>
+        <div style="font-size:12.5px;color:var(--muted)">
+          Status slot: <span class="badge ok" id="reqAvailabilityBadge">Tersedia</span>
         </div>
-        <div class="card">
+      </div>
+      <div class="card">
           <div class="table-wrap">
             <table>
               <thead><tr><th>Nomor Request</th><th>Nama Guru</th><th>Jenjang</th><th>Hari</th><th>Rentang JP</th><th>Jenis</th><th>Bobot</th><th>Catatan</th><th>Aksi</th></tr></thead>
@@ -1637,7 +1693,7 @@
         </div>
       `;
 
-      document.getElementById('btnSaveReq').addEventListener('click', async () => {
+    document.getElementById('btnSaveReq').addEventListener('click', async () => {
         const rec = {
           ID_Permintaan: document.getElementById('reqId').value.trim(),
           Kode_Guru: document.getElementById('reqGuru').value,
@@ -1650,6 +1706,10 @@
           Status_Cek: 'AKTIF',
           Catatan: document.getElementById('reqCatatan').value.trim()
         };
+        const check = evaluateRequestAvailability(rec, rec.ID_Permintaan);
+        if (!check.ok) {
+          return notify(check.reason, check.cls === 'err' ? 'err' : 'warn');
+        }
         setLoading(true, 'Menyimpan permintaan...');
         try {
           await apiPost({ action: 'upsert', sheet: 'PERMINTAAN', keyField: 'ID_Permintaan', data: rec });
@@ -1659,6 +1719,27 @@
         } catch (e) { notify(e.message, 'err'); }
         finally { setLoading(false); }
       });
+
+      const refreshReqBadge = () => {
+        const badge = document.getElementById('reqAvailabilityBadge');
+        if (!badge) return;
+        const probe = {
+          ID_Permintaan: document.getElementById('reqId')?.value.trim() || '',
+          Kode_Guru: document.getElementById('reqGuru')?.value || '',
+          Jenjang: document.getElementById('reqJenjang')?.value || 'SEMUA',
+          Hari: document.getElementById('reqHari')?.value || '',
+          Jam_Mulai_Ke: Number(document.getElementById('reqStart')?.value || 0),
+          Jam_Selesai_Ke: Number(document.getElementById('reqEnd')?.value || 0)
+        };
+        const check = evaluateRequestAvailability(probe, probe.ID_Permintaan);
+        badge.textContent = check.label;
+        badge.className = 'badge ' + check.cls;
+      };
+      ['reqId', 'reqGuru', 'reqJenjang', 'reqHari', 'reqStart', 'reqEnd'].forEach(id => {
+        const elInp = document.getElementById(id);
+        if (elInp) elInp.addEventListener('input', refreshReqBadge);
+      });
+      refreshReqBadge();
     }
 
     async function deleteReq(id) {
