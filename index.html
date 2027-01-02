@@ -65,25 +65,48 @@
     }
     .auth-brand {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 12px;
+      text-align: center;
+      gap: 6px;
       margin-bottom: 18px;
     }
-    .gc-logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, var(--forest-bright), var(--forest-accent));
-      border: 1px solid var(--gold);
-      color: #ffffff;
+    .auth-title-logo {
+      font-size: 28px;
+      line-height: 1.05;
       font-weight: 800;
-      font-size: 15px;
-      letter-spacing: .5px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      letter-spacing: 2px;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+    .auth-subtitle-kbm {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    #loginLogoImg {
+      width: 128px;
+      height: auto;
+      max-height: 128px;
+      object-fit: contain;
+      display: block;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    #topbarLogoImg {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      display: block;
       flex-shrink: 0;
-      box-shadow: 0 6px 18px rgba(0,0,0,.35);
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
     }
     .gc-logo-img {
       width: 42px;
@@ -128,6 +151,43 @@
     .topbar-brand-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--gold); letter-spacing: .2px; }
     .topbar-brand-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .menu-btn { display: none; background: var(--forest-accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 10px; cursor: pointer; }
+    .btn-logout-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      width: 38px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      color: var(--gold);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      overflow: hidden;
+      transition: width .18s ease, gap .18s ease, background .18s ease;
+      white-space: nowrap;
+    }
+    .btn-logout-pill svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .btn-logout-pill .logout-label {
+      max-width: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-width .18s ease, opacity .18s ease;
+    }
+    .btn-logout-pill.expanded {
+      width: auto;
+      gap: 6px;
+      padding: 0 12px;
+      background: var(--forest-accent);
+      color: #ffffff;
+    }
+    .btn-logout-pill.expanded .logout-label {
+      max-width: 90px;
+      opacity: 1;
+    }
     .content { padding: 20px; max-width: 1500px; width: 100%; margin: 0 auto; }
     .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
@@ -143,6 +203,29 @@
     input::placeholder, textarea::placeholder { color: #8fb09f; }
     .field-group { display: flex; flex-direction: column; gap: 4px; }
     .field-group label { font-size: 12px; font-weight: 600; color: var(--gold); }
+    .pass-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pass-wrap input {
+      width: 100%;
+      padding-right: 40px;
+    }
+    .btn-eye {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-eye:hover { color: var(--gold); }
+    .btn-eye svg { width: 18px; height: 18px; }
     button.btn { background: var(--forest-accent); color: #ffffff; border: 0; border-radius: 7px; padding: 8px 14px; font-size: 13px; cursor: pointer; font-weight: 600; }
     button.btn:hover { background: var(--forest-bright); }
     button.btn.secondary { background: var(--surface-soft); color: var(--gold); border: 1px solid var(--border); }
@@ -347,11 +430,10 @@
   <div class="auth-gate" id="authGate">
     <form class="auth-card" id="loginForm">
       <div class="auth-brand">
-        <img src="icon192.jpg" alt="GridClass" class="gc-logo-img" onerror="this.style.display='none'" />
-        <div>
-          <div style="font-size:17px;font-weight:800;color:var(--gold)">GridClass</div>
-          <small style="color:var(--muted)" id="loginSchoolLabel">MTs &amp; MA El-Syarief · V5</small>
-        </div>
+        <img id="loginLogoImg" src="logogc.jpeg" alt="Logo GridClass" />
+        <div class="auth-title-logo">GridClass</div>
+        <div class="auth-subtitle-kbm">APLIKASI JADWAL KBM</div>
+        <small style="color:var(--muted);display:none" id="loginSchoolLabel">MTs &amp; MA El-Syarief · V5</small>
       </div>
       <div class="field-group" style="margin-bottom:12px">
         <label for="loginUser">Username</label>
@@ -359,7 +441,15 @@
       </div>
       <div class="field-group" style="margin-bottom:16px">
         <label for="loginPass">Password</label>
-        <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required />
+        <div class="pass-wrap">
+          <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required />
+          <button type="button" class="btn-eye" id="btnTogglePass" aria-label="Lihat password" title="Lihat / sembunyikan password">
+            <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
       </div>
       <button class="btn" type="submit" style="width:100%">Masuk ke GridClass</button>
     </form>
@@ -377,14 +467,21 @@
     <header class="topbar">
       <div class="topbar-left">
         <button class="menu-btn" id="btnToggleMenu">&#9776;</button>
-        <img src="icon192.jpg" alt="GridClass" class="gc-logo-img" title="GridClass" onerror="this.style.display='none'" />
+        <img id="topbarLogoImg" src="logogc.jpeg" alt="GridClass" />
         <div style="min-width:0">
           <div class="topbar-brand-title" id="topbarSchoolTitle">JADWAL KBM MTs &amp; MA EL-SYARIEF</div>
           <div class="topbar-brand-sub" id="topbarYearSub">Tahun Ajaran 2026/2027</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn secondary sm" type="button" id="btnLogout">Keluar</button>
+        <button class="btn-logout-pill" type="button" id="btnLogout" title="Keluar" aria-label="Keluar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span class="logout-label">Keluar</span>
+        </button>
       </div>
     </header>
     <main class="content" id="appContent"></main>
@@ -649,6 +746,10 @@
       const topSub = document.getElementById('topbarYearSub');
       const sideYear = document.getElementById('sidebarYearLabel');
       const loginSchool = document.getElementById('loginSchoolLabel');
+      const loginLogo = document.getElementById('loginLogoImg');
+      const topbarLogo = document.getElementById('topbarLogoImg');
+      if (loginLogo) loginLogo.src = 'logogc.jpeg';
+      if (topbarLogo) topbarLogo.src = 'logogc.jpeg';
       if (topTitle) topTitle.textContent = 'JADWAL KBM ' + school.toUpperCase();
       if (topSub) topSub.textContent = 'Tahun Ajaran ' + year;
       if (sideYear) sideYear.textContent = 'Tahun Ajaran ' + year;
@@ -1913,6 +2014,35 @@
       document.getElementById('authGate').classList.remove('hidden');
     }
 
+    const loginPassEl = document.getElementById('loginPass');
+    const btnTogglePass = document.getElementById('btnTogglePass');
+    const eyeIconEl = document.getElementById('eyeIcon');
+
+    if (btnTogglePass && loginPassEl) {
+      btnTogglePass.addEventListener('click', () => {
+        const isHidden = loginPassEl.type === 'password';
+        loginPassEl.type = isHidden ? 'text' : 'password';
+        btnTogglePass.style.color = isHidden ? 'var(--gold)' : 'var(--muted)';
+        if (eyeIconEl) {
+          eyeIconEl.innerHTML = isHidden
+            ? '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.85 21.85 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>'
+            : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+        }
+      });
+    }
+
+    ['loginUser', 'loginPass'].forEach(id => {
+      const inp = document.getElementById(id);
+      if (!inp) return;
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !state.loading) {
+          e.preventDefault();
+          const form = document.getElementById('loginForm');
+          if (form) form.requestSubmit();
+        }
+      });
+    });
+    
     document.getElementById('loginForm').addEventListener('submit', async e => {
       e.preventDefault();
       const user = document.getElementById('loginUser').value.trim();
@@ -1938,9 +2068,26 @@
       }
     });
 
-    document.getElementById('btnLogout').addEventListener('click', () => {
+    const btnLogout = document.getElementById('btnLogout');
+    let logoutExpandTimer = null;
+    btnLogout.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!btnLogout.classList.contains('expanded')) {
+        btnLogout.classList.add('expanded');
+        clearTimeout(logoutExpandTimer);
+        logoutExpandTimer = setTimeout(() => btnLogout.classList.remove('expanded'), 3500);
+        return;
+      }
+      clearTimeout(logoutExpandTimer);
+      btnLogout.classList.remove('expanded');
       clearAuthenticated();
       notify('Anda telah keluar.', 'warn');
+    });
+    document.addEventListener('click', () => {
+      if (btnLogout.classList.contains('expanded')) {
+        clearTimeout(logoutExpandTimer);
+        btnLogout.classList.remove('expanded');
+      }
     });
 
     document.getElementById('btnToggleMenu').addEventListener('click', () => {
