@@ -1,7 +1,7 @@
 <header class="topbar">
       <div class="topbar-left">
         <button class="menu-btn" id="btnToggleMenu">&#9776;</button>
-        <img id="topbarLogoImg" src="logogc.jpeg" alt="GridClass" />
+        <img id="topbarLogoImg" src="logogc.png" alt="GridClass" />
         <div style="min-width:0">
           <div class="topbar-brand-title" id="topbarSchoolTitle">JADWAL KBM MTs &amp; MA EL-SYARIEF</div>
           <div class="topbar-brand-sub" id="topbarYearSub">Tahun Ajaran 2026/2027</div>
