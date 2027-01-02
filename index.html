@@ -408,11 +408,52 @@
     .jadwal-kop h2 { margin: 0; font-size: 16px; color: #0f261d; }
     .jadwal-layout-kelas { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; align-items: start; }
     .jadwal-layout-all { display: grid; grid-template-columns: 1.85fr .85fr; gap: 12px; align-items: start; }
-    .vert-hari { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; text-align: center; letter-spacing: 2px; }
+    .vert-hari {
+      display: inline-block;
+      transform: rotate(-55deg);
+      transform-origin: center center;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 1px;
+      white-space: nowrap;
+      line-height: 1;
+    }
     .hari-zebra-a { background: #f1f5f9 !important; color: #0f261d !important; }
     .hari-zebra-b { background: #e2e8f0 !important; color: #0f261d !important; }
-    .row-upacara td { background: #bbf7d0 !important; color: #14532d !important; font-weight: 700; text-align: center; }
-    .row-istirahat td { background: #fef9c3 !important; color: #713f12 !important; font-weight: 700; text-align: center; }
+
+    /* Baris hari Senin, Rabu, Jumat: oranye redup sampai kolom T (kecuali Upacara & Istirahat) */
+    .jadwal-sheet tr.hari-orange-row > td:not(.hari-cell) {
+      background: #f5dcc4 !important;
+      color: #43230c !important;
+    }
+    .jadwal-sheet td.hari-cell.hari-orange {
+      background: #e8c39e !important;
+      color: #43230c !important;
+    }
+
+    /* Baris hari Selasa, Kamis, Sabtu: netral redup */
+    .jadwal-sheet tr.hari-netral-row > td:not(.hari-cell) {
+      background: #f8fafc !important;
+      color: #0f261d !important;
+    }
+    .jadwal-sheet td.hari-cell.hari-netral {
+      background: #e2e8f0 !important;
+      color: #0f261d !important;
+    }
+
+    /* Warna Upacara & Istirahat tetap dipertahankan (lebih tinggi spesifisitasnya) */
+    .jadwal-sheet tr.row-upacara > td:not(.hari-cell) {
+      background: #bbf7d0 !important;
+      color: #14532d !important;
+      font-weight: 700;
+      text-align: center;
+    }
+    .jadwal-sheet tr.row-istirahat > td:not(.hari-cell) {
+      background: #fef9c3 !important;
+      color: #713f12 !important;
+      font-weight: 700;
+      text-align: center;
+    }
 
     @media (max-width: 1000px) {
       .jadwal-layout-kelas, .jadwal-layout-all { grid-template-columns: 1fr; }
@@ -1741,16 +1782,19 @@
         const allR = mts.concat(ma);
 
         let bodyHtml = '';
-        HARI.forEach((hari, hIdx) => {
+        HARI.forEach(hari => {
           const jamRows = (state.data.JAM_MTS || []).filter(j => j.Hari === hari);
-          const zebra = hIdx % 2 === 0 ? 'hari-zebra-a' : 'hari-zebra-b';
+          const isOrangeDay = ['Senin', 'Rabu', 'Jumat'].includes(hari);
+          const dayCls = isOrangeDay ? 'hari-orange' : 'hari-netral';
+          const rowCls = isOrangeDay ? 'hari-orange-row' : 'hari-netral-row';
+
           jamRows.forEach((jr, jIdx) => {
             const jenis = String(jr.Jenis || 'KBM').toUpperCase();
             const hariCell = jIdx === 0
-              ? `<td rowspan="${jamRows.length}" class="${zebra}"><div class="vert-hari">${hari.toUpperCase()}</div></td>`
+              ? `<td rowspan="${jamRows.length}" class="hari-cell ${dayCls}"><div class="vert-hari">${hari.toUpperCase()}</div></td>`
               : '';
             if (jenis === 'UPACARA' || jenis === 'ISTIRAHAT') {
-              bodyHtml += `<tr class="row-${jenis.toLowerCase()}">${hariCell}<td>${formatJamHM(jr.Mulai)}-${formatJamHM(jr.Selesai)}</td><td colspan="${allR.length}">${jenis}</td></tr>`;
+              bodyHtml += `<tr class="${rowCls} row-${jenis.toLowerCase()}">${hariCell}<td>${formatJamHM(jr.Mulai)}-${formatJamHM(jr.Selesai)}</td><td colspan="${allR.length}">${jenis}</td></tr>`;
             } else {
               const cells = allR.map(r => {
                 const hit = lookup[`${r.Jenjang}|${hari}|${jr.Jam_Ke}|${r.Kode_Rombel}`];
@@ -1758,7 +1802,7 @@
                 const isHl = hl && kode === hl;
                 return `<td class="${isHl ? 'hl-guru' : ''}">${kode ? formatKodeGuru(kode) : ''}</td>`;
               }).join('');
-              bodyHtml += `<tr>${hariCell}<td>${formatJamHM(jr.Mulai)}-${formatJamHM(jr.Selesai)}</td>${cells}</tr>`;
+              bodyHtml += `<tr class="${rowCls}">${hariCell}<td>${formatJamHM(jr.Mulai)}-${formatJamHM(jr.Selesai)}</td>${cells}</tr>`;
             }
           });
         });
