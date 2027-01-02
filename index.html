@@ -237,6 +237,30 @@
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td { border: 1px solid var(--border); padding: 6px 8px; text-align: center; vertical-align: middle; }
     th { background: var(--forest-dark); color: var(--gold); font-weight: 600; }
+    .req-card-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .req-status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .req-table th.col-guru,
+    .req-table td.col-guru {
+      text-align: left;
+      padding-left: 14px;
+      padding-right: 14px;
+      white-space: nowrap;
+    }
 
     /* Menu 4: Sticky Header + Sticky Kolom Nama Mapel + Corner z-index: 10 + Nowrap */
     .mapel-scroll-wrap {
@@ -1658,16 +1682,31 @@
             <div class="field-group"><label>Jenis Permintaan</label><select id="reqJenis"><option>PILIHAN</option><option>WAJIB</option><option>TIDAK_TERSEDIA</option></select></div>
             <div class="field-group"><label>Bobot (1-5)</label><input id="reqBobot" type="number" value="3" min="1" max="5" /></div>
             <div class="field-group"><label>Catatan</label><input id="reqCatatan" placeholder="mis. JP 1-2, 4-5" /></div>
-            <div class="field-group" style="align-self:flex-end"><button class="btn success" id="btnSaveReq">Simpan Permintaan</button></div>
           </div>
-        <div style="font-size:12.5px;color:var(--muted)">
-          Status slot: <span class="badge ok" id="reqAvailabilityBadge">Tersedia</span>
+          <div class="req-card-foot">
+            <div class="req-status-row">
+              <span>Status slot:</span>
+              <span class="badge ok" id="reqAvailabilityBadge">Tersedia</span>
+            </div>
+            <button class="btn success" id="btnSaveReq">Simpan Permintaan</button>
+          </div>
         </div>
-      </div>
-      <div class="card">
+        <div class="card">
           <div class="table-wrap">
-            <table>
-              <thead><tr><th>Nomor Request</th><th>Nama Guru</th><th>Jenjang</th><th>Hari</th><th>Rentang JP</th><th>Jenis</th><th>Bobot</th><th>Catatan</th><th>Aksi</th></tr></thead>
+            <table class="req-table">
+              <thead>
+                <tr>
+                  <th>Nomor Request</th>
+                  <th class="col-guru">Nama Guru</th>
+                  <th>Jenjang</th>
+                  <th>Hari</th>
+                  <th>Rentang JP</th>
+                  <th>Jenis</th>
+                  <th>Bobot</th>
+                  <th>Catatan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
               <tbody>
                 ${state.data.PERMINTAAN.length ? state.data.PERMINTAAN.map(p => {
                   const kg = String(p.Kode_Guru || '').trim();
@@ -1676,7 +1715,7 @@
                   return `
                     <tr>
                       <td>${p.ID_Permintaan}</td>
-                      <td>${labelGuru}</td>
+                      <td class="col-guru">${labelGuru}</td>
                       <td>${p.Jenjang}</td>
                       <td>${p.Hari}</td>
                       <td>${p.Jam_Mulai_Ke}&ndash;${p.Jam_Selesai_Ke}</td>
