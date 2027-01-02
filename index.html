@@ -2137,14 +2137,6 @@
     }
 
     function syncInstallButtonVisibility() {
-      const box = document.getElementById('pwaInstallBox');
-      if (!box) return;
-      if (isAppInstalled()) {
-        box.style.display = 'none';
-        return;
-      }
-      box.style.display = deferredInstallPrompt ? 'block' : 'none';
-    }
 
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
